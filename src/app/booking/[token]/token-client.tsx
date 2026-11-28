@@ -2,6 +2,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 
+type Slot = { id: number; label: string; start: string; end: string };
 export default function TokenClient({ token }: { token: string }) {
   type Booking = { token:string; serial:number; status:string; date:string; guests:number; note?:string|null; tableCode:string; slotLabel:string; customerName:string; customerPhone:string; paymentStatus:string; holdExpiresAt?:string|null; totalBdt:number; qrDataUrl?:string; items?: {quantity:number; name:string; unitPriceBdt:number}[] };
   const [data, setData] = useState<Booking | null>(null);
@@ -10,6 +11,10 @@ export default function TokenClient({ token }: { token: string }) {
   const [msg, setMsg] = useState('');
   const [actionError, setActionError] = useState('');
   const [paying, setPaying] = useState(false);
+  const [slots, setSlots] = useState<Slot[]>([]);
+  const [rescheduleDate, setRescheduleDate] = useState('');
+  const [rescheduleSlotId, setRescheduleSlotId] = useState<number | ''>('');
+  const [rescheduling, setRescheduling] = useState(false);
   const [payNote] = useState(() => (typeof window === 'undefined' ? '' : new URLSearchParams(window.location.search).get('payment') || ''));
 
   const load = useCallback(async () => {
@@ -24,6 +29,13 @@ export default function TokenClient({ token }: { token: string }) {
     })();
     return () => { active = false; };
   }, [token]);
+
+  useEffect(() => {
+    fetch('/api/slots', { cache: 'no-store' }).then(r => r.json()).then(d => setSlots(d.slots || [])).catch(() => {});
+  }, []);
+
+  const bookingDate = data?.date ? String(data.date).slice(0,10) : '';
+  const effectiveRescheduleDate = rescheduleDate || bookingDate;
 
   const holding = data?.status === 'HELD';
   useEffect(() => {
@@ -46,6 +58,24 @@ export default function TokenClient({ token }: { token: string }) {
     setMsg(''); setActionError('');
     const r = await fetch(`/api/bookings/${token}/cancel`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ phone }) });
     const d = await r.json(); if (!r.ok) { setActionError(d.error||'Cancel failed'); return; } setMsg('Booking cancelled.'); load();
+  };
+
+  const reschedule = async () => {
+    setMsg(''); setActionError('');
+    if (!phone) { setActionError('Enter your booking phone number first.'); return; }
+    if (!effectiveRescheduleDate || !rescheduleSlotId) { setActionError('Choose a new date and time slot.'); return; }
+    setRescheduling(true);
+    try {
+      const r = await fetch(`/api/bookings/${token}/reschedule`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone, date: effectiveRescheduleDate, slotId: Number(rescheduleSlotId) }) });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || 'Reschedule failed');
+      setMsg(`Booking moved to ${d.booking.date} at ${d.booking.slotLabel}.`);
+      await load();
+    } catch (e: unknown) {
+      setActionError(e instanceof Error ? e.message : 'Reschedule failed');
+    } finally {
+      setRescheduling(false);
+    }
   };
 
   if (error) return <div className="min-h-screen bg-[#f6f2ec] p-6"><div className="max-w-xl mx-auto bg-white rounded-2xl p-6 border"><h1 className="font-display text-2xl text-primary-dark">Booking</h1><p className="text-rose-600 mt-2">{error}</p></div></div>;
@@ -116,11 +146,24 @@ export default function TokenClient({ token }: { token: string }) {
 
         <div className="mt-6 border-t pt-4">
           <h2 className="font-semibold text-primary-dark mb-2">Manage booking</h2>
-          <p className="text-xs text-muted mb-2">Cancel with your booking phone number. Free cancellation up to 2 hours before slot.</p>
+          <p className="text-xs text-muted mb-2">Use your booking phone number. Cancellation and rescheduling are allowed up to 2 hours before the current slot.</p>
           <div className="flex gap-2">
             <input value={phone} onChange={e=>setPhone(e.target.value)} placeholder="Phone (01XXXXXXXXX)" className="flex-1 rounded-xl border border-border px-3 py-2 text-sm" />
             <button onClick={cancel} className="rounded-xl border border-rose-200 text-rose-700 px-4 py-2 text-sm font-semibold hover:bg-rose-50 cursor-pointer">Cancel</button>
           </div>
+          {['CONFIRMED','HELD'].includes(data.status) && (
+            <div className="mt-3 rounded-xl border border-border bg-[#faf7f2] p-3">
+              <p className="text-sm font-medium text-primary-dark mb-2">Reschedule</p>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input type="date" value={effectiveRescheduleDate} onChange={e=>setRescheduleDate(e.target.value)} className="rounded-xl border border-border px-3 py-2 text-sm" />
+                <select value={rescheduleSlotId} onChange={e=>setRescheduleSlotId(e.target.value ? Number(e.target.value) : '')} className="flex-1 rounded-xl border border-border px-3 py-2 text-sm">
+                  <option value="">Select time slot</option>
+                  {slots.map(s => <option key={s.id} value={s.id}>{s.label} ({s.start}-{s.end})</option>)}
+                </select>
+                <button onClick={reschedule} disabled={rescheduling} className="rounded-xl bg-primary-dark text-white px-4 py-2 text-sm font-semibold disabled:opacity-50 cursor-pointer">{rescheduling ? 'Moving...' : 'Reschedule'}</button>
+              </div>
+            </div>
+          )}
           {msg && <p className="text-sm text-emerald-700 mt-2">{msg}</p>}
           {actionError && <p className="text-sm text-rose-700 mt-2">{actionError}</p>}
         </div>

@@ -84,7 +84,7 @@ export function Hero({
     if (Number.isNaN(d.getTime())) return selectedDate;
     return d.toLocaleDateString(en ? 'en-US' : 'bn-BD', { day: 'numeric', month: 'short' });
   })();
-  const token = `BB-${(selectedDate || '').replace(/-/g, '').slice(0, 8) || 'LIVE'}-${table.code}`;
+  const token = `BB-${(selectedDate || '').replace(/-/g, '').slice(0, 8) || 'LIVE'}-${table.code}-PREVIEW`;
 
   return (
     <section id="home" className="relative overflow-hidden bg-[radial-gradient(ellipse_at_top_right,#3a2415_0%,#140d09_60%)] lg:min-h-[calc(100svh-72px)] lg:flex lg:items-center">
