@@ -47,13 +47,18 @@ export function verifySignedPayload(payload: string, signature: string): boolean
 
 export function bookingToken(tableCode: string, dateStr: string, serial: number): string {
   const date = dateStr.replace(/-/g, '');
-  return `BB-${date}-${tableCode}-S${String(serial).padStart(3, '0')}`;
+  const suffix = crypto.randomBytes(4).toString('hex').toUpperCase();
+  return `BB-${date}-${tableCode}-S${String(serial).padStart(3, '0')}-${suffix}`;
 }
 
 export function parseTokenDate(token: string): string | null {
   const m = token.match(/^BB-(\d{4})(\d{2})(\d{2})-/);
   if (!m) return null;
   return `${m[1]}-${m[2]}-${m[3]}`;
+}
+
+export function isValidBookingToken(token: string): boolean {
+  return /^BB-\d{8}-[A-Z0-9]+-S\d{3}-[A-F0-9]{8}$/i.test(token);
 }
 
 export function addMinutes(date: Date, minutes: number): Date {
