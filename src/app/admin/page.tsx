@@ -482,7 +482,7 @@ export default function AdminPage() {
                 </label>
                 <button onClick={saveSettings} className="rounded-xl bg-primary-dark text-white px-5 py-3 text-sm font-bold cursor-pointer hover:bg-primary">Save</button>
               </div>
-              <p className="text-xs text-muted mt-3">Current: BDT {settings?.depositBdt ?? depositDraft}. Env fallback: BOOKING_DEPOSIT_BDT.</p>
+              <p className="text-xs text-muted mt-3">Current: BDT {settings?.depositBdt ?? depositDraft}.</p>
             </div>
             <div className="rounded-3xl border border-border bg-surface p-6 shadow-sm">
               <h2 className="font-display text-2xl font-semibold text-primary-dark">Notification status</h2>
@@ -490,7 +490,7 @@ export default function AdminPage() {
                 <div className="flex items-center justify-between rounded-xl border border-border bg-background px-4 py-3"><span>Email confirmations/reminders</span><span className={settings?.emailEnabled ? 'text-emerald-700 font-semibold' : 'text-muted'}>{settings?.emailEnabled ? 'Configured' : 'Not configured'}</span></div>
                 <div className="flex items-center justify-between rounded-xl border border-border bg-background px-4 py-3"><span>Online payment (SSLCommerz)</span><span className={settings?.onlinePaymentEnabled ? 'text-emerald-700 font-semibold' : 'text-muted'}>{settings?.onlinePaymentEnabled ? 'Configured' : 'Not configured'}</span></div>
               </div>
-              <p className="text-xs text-muted mt-4">Email uses SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM in .env. Confirmation/reminder emails are sent only when booking has customer email.</p>
+              <p className="text-xs text-muted mt-4">Confirmation and reminder emails are sent only when a booking includes a customer email.</p>
             </div>
           </div>
         )}

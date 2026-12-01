@@ -179,7 +179,7 @@ export default function AccountPage() {
 
   const removeHistory = async (kind: HistoryKind, token: string) => {
     const label = kind === 'booking' ? 'booking' : 'order';
-    if (!window.confirm(`Remove this ${label} from your history?\n\nThis only hides it from your profile. The café still keeps the record and can see it.`)) return;
+    if (!window.confirm(`Remove this ${label} from your history?\n\nIt will no longer appear in your profile.`)) return;
 
     const key = `remove-${kind}-${token}`;
     setBusy(key); setError(''); setNotice('');
@@ -190,7 +190,7 @@ export default function AccountPage() {
 
       if (kind === 'booking') setBookings((prev) => prev.filter((x) => x.token !== token));
       else setOrders((prev) => prev.filter((x) => x.token !== token));
-      setNotice('Removed from your profile. The café still has the record.');
+      setNotice('Removed from your profile.');
       window.setTimeout(() => setNotice(''), 4500);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to remove history item');

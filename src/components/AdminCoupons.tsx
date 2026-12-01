@@ -101,7 +101,7 @@ export default function AdminCoupons({ adminFetch }: Props) {
     <section className="mt-6 space-y-4">
       <div>
         <h2 className="font-display text-2xl font-semibold text-primary-dark">Coupons &amp; discounts</h2>
-        <p className="text-xs text-muted">Codes are validated server-side for both table bookings and walk-in orders.</p>
+        <p className="text-xs text-muted">Valid for both table bookings and walk-in orders.</p>
       </div>
       {error && <p className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
 
