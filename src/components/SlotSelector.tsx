@@ -5,6 +5,7 @@ import { TimeSlot } from '@/types';
 
 interface SlotSelectorProps {
   dates: { dateStr: string; label: string; dayName: string }[];
+  disabledDateStrs: string[];
   selectedDate: string;
   onSelectDate: (d: string) => void;
   slots: TimeSlot[];
@@ -84,9 +85,20 @@ export default function SlotSelector(p: SlotSelectorProps) {
               {p.dates.map((d) => {
                 const dt = new Date(d.dateStr + 'T00:00:00');
                 const active = d.dateStr === p.selectedDate;
+                const unavailable = p.disabledDateStrs.includes(d.dateStr);
                 return (
-                  <button key={d.dateStr} onClick={() => p.onSelectDate(d.dateStr)}
-                    className={`flex w-[72px] shrink-0 flex-col items-center rounded-2xl border py-3 transition cursor-pointer ${active ? 'border-[#2c1b12] bg-[#2c1b12] text-[#f6ebdd] shadow-lg shadow-[#2c1b12]/25' : 'border-[#e8dccb] bg-[#fbf8f3] text-primary-dark hover:border-accent'}`}>
+                  <button
+                    key={d.dateStr}
+                    onClick={() => p.onSelectDate(d.dateStr)}
+                    disabled={unavailable}
+                    title={unavailable ? (en ? 'No slots left for this date' : 'এই তারিখে কোনো স্লট নেই') : undefined}
+                    className={`flex w-[72px] shrink-0 flex-col items-center rounded-2xl border py-3 transition ${
+                      unavailable
+                        ? 'cursor-not-allowed border-[#e8dccb] bg-[#f2ece3] text-muted/50'
+                        : active
+                          ? 'border-[#2c1b12] bg-[#2c1b12] text-[#f6ebdd] shadow-lg shadow-[#2c1b12]/25 cursor-pointer'
+                          : 'border-[#e8dccb] bg-[#fbf8f3] text-primary-dark hover:border-accent cursor-pointer'
+                    }`}>
                     <span className={`text-[10px] font-bold uppercase tracking-wider ${active ? 'text-[#e9c49a]' : 'text-muted'}`}>
                       {d.dayName === 'Today' ? (en ? 'Today' : 'আজ') : dt.toLocaleDateString('en-US', { weekday: 'short' })}
                     </span>

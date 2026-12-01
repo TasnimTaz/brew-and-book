@@ -71,7 +71,7 @@ export default function Home() {
       <MenuShowcase lang={lang} categories={categories} items={menuItems} onAdd={handleAddToCart} />
       <div id="how" className="h-0" aria-hidden="true" />
       <HowItWorks lang={lang} />
-      <CartBar cart={cart} selectedTable={null} selectedDate={selectedDate} selectedSlot={activeSlot} onUpdateQty={(id,d)=>setCart(p=>p.map(c=>c.id===id?{...c,quantity:c.quantity+d}:c).filter(c=>c.quantity>0))} onRemoveItem={(id)=>setCart(p=>p.filter(c=>c.id!==id))} onClearCart={()=>{setCart([]); setIsCartModalOpen(false);}} lang={lang} isOpen={isCartModalOpen} onToggleOpen={()=>setIsCartModalOpen(p=>!p)} onCheckout={()=>{ router.push('/book'); }} />
+      <CartBar cart={cart} selectedTable={null} selectedDate={selectedDate} selectedSlot={activeSlot} onUpdateQty={(id,d)=>setCart(p=>p.map(c=>c.id===id?{...c,quantity:c.quantity+d}:c).filter(c=>c.quantity>0))} onRemoveItem={(id)=>setCart(p=>p.filter(c=>c.id!==id))} onClearCart={()=>{setCart([]); setIsCartModalOpen(false);}} lang={lang} isOpen={isCartModalOpen} onToggleOpen={()=>setIsCartModalOpen(p=>!p)} orderNote="" onNoteChange={()=>{}} onCheckout={()=>{ router.push('/book'); }} />
       <SiteFooter lang={lang} />
     </div>
   );

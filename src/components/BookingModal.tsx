@@ -8,16 +8,17 @@ type BookingResult = { token: string; [key: string]: unknown };
 type Props = {
   open: boolean; onClose: () => void; lang: 'en' | 'bn';
   cart: CartItem[]; selectedTable: Table | null; selectedDate: string; selectedSlot: TimeSlot | null;
+  initialNote?: string;
   onSuccess: (booking: BookingResult) => void;
 };
 type PayMethod = 'SHOP' | 'ONLINE';
 
-export default function BookingModal({ open, onClose, lang, cart, selectedTable, selectedDate, selectedSlot, onSuccess }: Props) {
+export default function BookingModal({ open, onClose, lang, cart, selectedTable, selectedDate, selectedSlot, initialNote, onSuccess }: Props) {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [guests, setGuests] = useState(selectedTable?.seats || 2);
-  const [note, setNote] = useState('');
+  const [note, setNote] = useState(initialNote || '');
   const [otp, setOtp] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [verification, setVerification] = useState<{phone:string;exp:number;sig:string} | null>(null);

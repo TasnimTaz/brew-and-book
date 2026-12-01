@@ -57,6 +57,7 @@ export default function Home() {
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
 
   const [cart, setCart] = useState<CartItem[]>([]);
+  const [orderNote, setOrderNote] = useState('');
   const [isCartModalOpen, setIsCartModalOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [bookingOpen, setBookingOpen] = useState(false);
@@ -112,6 +113,12 @@ export default function Home() {
     [slots, effectiveDate]
   );
   const bookableSlotIds = useMemo(() => bookableSlots.map((s) => s.id), [bookableSlots]);
+  const disabledDateStrs = useMemo(
+    () => upcomingDates
+      .filter((d) => !slots.some((s) => isSlotInFuture(d.dateStr, s)))
+      .map((d) => d.dateStr),
+    [slots, upcomingDates]
+  );
 
   // Derived selection: never use a started slot, even if state still points at one.
   const activeSlotId = useMemo(() => {
@@ -129,7 +136,11 @@ export default function Home() {
         if (controller.signal.aborted) return;
         if (data.tables) {
           setTables(data.tables);
-          setSelectedTable((prev) => (prev ? data.tables.find((t: Table) => t.id === prev.id) || prev : null));
+          setSelectedTable((prev) => {
+            if (!prev) return null;
+            const fresh = data.tables.find((t: Table) => t.id === prev.id);
+            return fresh && (fresh.status || 'AVAILABLE') === 'AVAILABLE' ? fresh : null;
+          });
         }
       } catch (err) {
         if ((err as Error).name !== 'AbortError') console.error('Failed to fetch table statuses', err);
@@ -146,7 +157,7 @@ export default function Home() {
     socket.emit('join-slot', { date: effectiveDate, slotId: activeSlotId });
     const onUpdate = (payload: { date: string; slotId: number }) => {
       if (payload?.date === effectiveDate && Number(payload?.slotId) === Number(activeSlotId)) {
-        void fetch(`/api/tables?date=${effectiveDate}&slotId=${activeSlotId}`).then(r=>r.json()).then(data=>{ if(data.tables){ setTables(data.tables); setSelectedTable(prev=>prev?data.tables.find((t:Table)=>t.id===prev.id)||prev:null); }}).catch(()=>{});
+        void fetch(`/api/tables?date=${effectiveDate}&slotId=${activeSlotId}`).then(r=>r.json()).then(data=>{ if(data.tables){ setTables(data.tables); setSelectedTable(prev=>{if(!prev)return null;const fresh=data.tables.find((t:Table)=>t.id===prev.id);return fresh&&(fresh.status||'AVAILABLE')==='AVAILABLE'?fresh:null;}); }}).catch(()=>{});
       }
     };
     socket.on('booking.updated', onUpdate);
@@ -187,6 +198,10 @@ export default function Home() {
   );
 
   const handleSelectTable = (table: Table) => {
+    if ((table.status || 'AVAILABLE') !== 'AVAILABLE') {
+      showToast(lang === 'en' ? 'That table is not available' : 'টেবিলটি খালি নেই');
+      return;
+    }
     setSelectedTable(table);
     setIsMobileDrawerOpen(true);
   };
@@ -275,8 +290,9 @@ export default function Home() {
         <div className="mx-auto w-full max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-5">
           <SlotSelector
             dates={upcomingDates}
+            disabledDateStrs={disabledDateStrs}
             selectedDate={effectiveDate}
-            onSelectDate={(d) => setSelectedDate(d)}
+            onSelectDate={(d) => { if (!disabledDateStrs.includes(d)) setSelectedDate(d); }}
             slots={slots}
             bookableSlotIds={bookableSlotIds}
             selectedSlotId={activeSlotId}
@@ -346,7 +362,14 @@ export default function Home() {
         lang={lang}
         isOpen={isCartModalOpen}
         onToggleOpen={() => setIsCartModalOpen((prev) => !prev)}
-        onCheckout={() => { if (!selectedTable) { showToast(lang==='en'?'Select a table first':'আগে একটি টেবিল বেছে নিন'); return; } if (!activeSlot) { showToast(lang==='en'?'Select a time slot':'একটি সময় স্লট বেছে নিন'); return; } setIsCartModalOpen(false); setBookingOpen(true); }}
+        orderNote={orderNote}
+        onNoteChange={setOrderNote}
+        onCheckout={() => {
+          if (!selectedTable || (selectedTable.status || 'AVAILABLE') !== 'AVAILABLE') { showToast(lang==='en'?'Select an available table first':'আগে একটি খালি টেবিল বেছে নিন'); return; }
+          if (!activeSlot) { showToast(lang==='en'?'Select a time slot':'একটি সময় স্লট বেছে নিন'); return; }
+          setIsCartModalOpen(false);
+          setBookingOpen(true);
+        }}
       />
 
       <BookingModal
@@ -358,7 +381,8 @@ export default function Home() {
         selectedTable={selectedTable}
         selectedDate={effectiveDate}
         selectedSlot={activeSlot}
-        onSuccess={(booking) => { setBookingOpen(false); setCart([]); setIsCartModalOpen(false); showToast(lang==='en'?'Booking confirmed!':'বুকিং নিশ্চিত হয়েছে!'); router.push(`/booking/${booking.token}`); }}
+        initialNote={orderNote}
+        onSuccess={(booking) => { setBookingOpen(false); setCart([]); setOrderNote(''); setIsCartModalOpen(false); showToast(lang==='en'?'Booking confirmed!':'বুকিং নিশ্চিত হয়েছে!'); router.push(`/booking/${booking.token}`); }}
       />
 
       <SiteFooter lang={lang} />

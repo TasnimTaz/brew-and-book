@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import { CartItem, Table, TimeSlot } from '@/types';
 import { ChevronRightIcon, MinusIcon, PlusIcon, ShoppingBagIcon, TrashIcon, XIcon } from './Icons';
 
@@ -15,6 +15,8 @@ interface CartBarProps {
   lang: 'en' | 'bn';
   isOpen: boolean;
   onToggleOpen: () => void;
+  orderNote: string;
+  onNoteChange: (note: string) => void;
   onCheckout: () => void;
 }
 
@@ -29,10 +31,10 @@ export default function CartBar({
   lang,
   isOpen,
   onToggleOpen,
+  orderNote,
+  onNoteChange,
   onCheckout,
 }: CartBarProps) {
-  const [orderNote, setOrderNote] = useState('');
-
   const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
   const totalAmount = cart.reduce((sum, item) => sum + item.priceBdt * item.quantity, 0);
 
@@ -124,7 +126,7 @@ export default function CartBar({
                   type="text"
                   placeholder={lang === 'en' ? 'E.g. less sugar, no ice...' : 'যেমন: চিনি কম...'}
                   value={orderNote}
-                  onChange={(e) => setOrderNote(e.target.value)}
+                  onChange={(e) => onNoteChange(e.target.value)}
                   className="mt-2 w-full rounded-xl border border-border-light bg-background px-4 py-3 text-sm text-foreground placeholder-muted-light focus:border-accent focus:ring-2 focus:ring-accent/10 focus:outline-none transition-all"
                 />
               </div>
@@ -149,7 +151,7 @@ export default function CartBar({
                 </button>
                 <button
                   onClick={onCheckout}
-                  disabled={!selectedTable || !selectedSlot}
+                  disabled={!selectedTable || (selectedTable.status || 'AVAILABLE') !== 'AVAILABLE' || !selectedSlot}
                   className="flex-1 btn-primary rounded-2xl px-6 py-3.5 text-sm font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {lang === 'en' ? 'Confirm & Book' : 'নিশ্চিত করুন ও বুক করুন'}
