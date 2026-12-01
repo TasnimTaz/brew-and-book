@@ -3,7 +3,8 @@ import { pool } from '@/lib/db';
 import { requireAdmin } from '@/lib/admin-auth';
 import { emitBookingUpdate } from '@/lib/realtime';
 import { withTx } from '@/lib/booking/db';
-import { earnPoints } from '@/lib/loyalty';
+import { cancelBookingCascade } from '@/lib/booking/cancel';
+import { earnPoints, pointsForAmount } from '@/lib/loyalty';
 
 const ACTIONS: Record<string, { from: string[]; to: string }> = {
   complete: { from: ['CONFIRMED'], to: 'COMPLETED' }, // guest checked in
@@ -21,25 +22,41 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     const rule = ACTIONS[String(action)];
     if (!Number.isInteger(bookingId) || !rule) return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
 
-    const res = await pool.query(
-      `UPDATE "Booking" SET status=$2, "holdExpiresAt"=NULL, "updatedAt"=NOW()
-       WHERE id=$1 AND status = ANY($3::"BookingStatus"[])
-       RETURNING id, token, "tableId", "slotId", to_char(date,'YYYY-MM-DD') AS dstr`,
-      [bookingId, rule.to, rule.from]
-    );
-    if (!res.rowCount) return NextResponse.json({ error: `This booking cannot be changed (it must be ${rule.from.join(' or ').toLowerCase()})` }, { status: 409 });
-    const b = res.rows[0];
-
-    if (rule.to === 'COMPLETED') {
-      const info = await pool.query(
-        `SELECT b."userId" AS "userId", COALESCE(SUM(o."totalBdt"),0)::int AS total
-         FROM "Booking" b LEFT JOIN "Order" o ON o."bookingId"=b.id
-         WHERE b.id=$1 GROUP BY b."userId" LIMIT 1`,
-        [bookingId]
+    let b: { id: number; token: string; userId: number; tableId: number; slotId: number; dstr: string };
+    if (rule.to === 'CANCELLED') {
+      const cancelled = await withTx((c) => cancelBookingCascade(c, bookingId, { from: rule.from }));
+      if (!cancelled) return NextResponse.json({ error: `This booking cannot be changed (it must be ${rule.from.join(' or ').toLowerCase()})` }, { status: 409 });
+      b = cancelled;
+    } else {
+      const res = await pool.query(
+        `UPDATE "Booking" SET status=$2, "holdExpiresAt"=NULL, "updatedAt"=NOW()
+         WHERE id=$1 AND status = ANY($3::text[])
+         RETURNING id, token, "userId", "tableId", "slotId", to_char(date,'YYYY-MM-DD') AS dstr`,
+        [bookingId, rule.to, rule.from]
       );
-      if (info.rowCount && Number(info.rows[0].total) > 0) {
-        await withTx(async (c) => { await earnPoints(c, Number(info.rows[0].userId), Number(info.rows[0].total)); });
-      }
+      if (!res.rowCount) return NextResponse.json({ error: `This booking cannot be changed (it must be ${rule.from.join(' or ').toLowerCase()})` }, { status: 409 });
+      b = res.rows[0];
+    }
+
+    // Award points per order and record them on the order, so SERVED cannot award twice.
+    if (rule.to === 'COMPLETED' && Number(b.userId) > 0) {
+      await withTx(async (c) => {
+        const orders = await c.query(
+          `SELECT id, "totalBdt", "loyaltyEarned", status FROM "Order"
+           WHERE "bookingId"=$1 FOR UPDATE`,
+          [bookingId]
+        );
+        for (const o of orders.rows) {
+          if (String(o.status) === 'CANCELLED') continue;
+          const target = pointsForAmount(Number(o.totalBdt));
+          const credited = Math.max(0, Number(o.loyaltyEarned) || 0);
+          const extra = await earnPoints(c, Number(b.userId), Number(o.totalBdt), credited);
+          const recorded = Math.max(credited, target);
+          if (extra > 0 || credited !== recorded) {
+            await c.query(`UPDATE "Order" SET "loyaltyEarned"=$2, "updatedAt"=NOW() WHERE id=$1`, [o.id, recorded]);
+          }
+        }
+      });
     }
 
     emitBookingUpdate({ type: 'booking.updated', date: b.dstr, slotId: b.slotId, tableId: b.tableId, status: rule.to, bookingId: b.id, token: b.token });

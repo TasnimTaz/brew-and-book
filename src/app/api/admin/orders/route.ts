@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
               o."totalBdt", o."discountBdt", o."couponCode", o."loyaltySpent", o."loyaltyEarned",
               to_char(o."createdAt",'YYYY-MM-DD HH24:MI') AS "createdAt",
               t.code AS "tableCode",
-              COALESCE((SELECT p.status FROM "Payment" p WHERE p."orderId"=o.id ORDER BY p.id DESC LIMIT 1),'NONE') AS "paymentStatus"
+              COALESCE((SELECT p.status FROM "Payment" p WHERE p."orderId"=o.id OR p."bookingId"=o."bookingId" ORDER BY p.id DESC LIMIT 1),'NONE') AS "paymentStatus"
        FROM "Order" o LEFT JOIN "Table" t ON t.id=o."tableId"
        WHERE ($1::text IS NULL OR o.status=$1)
        ORDER BY o."createdAt" DESC, o.id DESC LIMIT 200`,

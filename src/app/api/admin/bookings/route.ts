@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
       `SELECT b.id, b.token, b.serial, b.status, to_char(b.date,'YYYY-MM-DD') AS date, b.guests, b.note,
               t.code AS "tableCode", s.label AS "slotLabel", s.start AS "slotStart",
               u.name AS "customerName", u.phone AS "customerPhone",
-              COALESCE((SELECT SUM(oi.quantity * oi."unitPriceBdt") FROM "Order" o JOIN "OrderItem" oi ON oi."orderId"=o.id WHERE o."bookingId"=b.id),0)::int AS "orderTotalBdt",
+              COALESCE((SELECT SUM(o."totalBdt") FROM "Order" o WHERE o."bookingId"=b.id AND o.status <> 'CANCELLED'),0)::int AS "orderTotalBdt",
               ${REFUND_SQL} AS "needsRefund",
               COALESCE((SELECT json_agg(json_build_object('id',p.id,'status',p.status,'method',p.method,'gateway',p.gateway,'amountBdt',p."amountBdt",'txn',p."gatewayTxnId",
                         'refundNote',p."rawResponse"::jsonb->>'refundNote') ORDER BY p.id) FROM "Payment" p WHERE p."bookingId"=b.id), '[]'::json) AS payments

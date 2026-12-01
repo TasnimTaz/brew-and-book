@@ -27,6 +27,14 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
        WHERE o."bookingId"=$1 ORDER BY oi.id ASC`, [b.id]
     );
     const payRes = await pool.query(`SELECT status, method, "amountBdt", gateway FROM "Payment" WHERE "bookingId"=$1 ORDER BY id DESC LIMIT 1`, [b.id]);
+    const orderRes = await pool.query(
+      `SELECT COALESCE(SUM("totalBdt"),0)::int AS total FROM "Order" WHERE "bookingId"=$1 AND status <> 'CANCELLED'`,
+      [b.id]
+    );
+    const paid = payRes.rows[0];
+    const itemsTotal = itemsRes.rows.reduce((s:number,r:{unitPriceBdt:number;quantity:number}) => s + Number(r.unitPriceBdt)*Number(r.quantity), 0);
+    // A fully discounted online payment is legitimately BDT 0; don't replace it with the item subtotal.
+    const totalBdt = paid ? Number(paid.amountBdt) : (Number(orderRes.rows[0]?.total) || itemsTotal);
     const qrDataUrl = await QRCode.toDataURL(b.qrPayload || b.token, { width: 320, margin: 1 });
 
     return NextResponse.json({ booking: {
@@ -34,7 +42,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
       tableCode: b.tableCode, seats: b.seats, zone: b.zone, slotLabel: b.slotLabel, slotStart: b.slotStart, slotEnd: b.slotEnd,
       customerName: b.customerName, customerPhone: maskPhone(b.customerPhone),
       paymentStatus: payRes.rows[0]?.status || 'UNPAID', paymentMethod: payRes.rows[0]?.method || null,
-      totalBdt: payRes.rows[0]?.amountBdt || itemsRes.rows.reduce((s:number,r:{unitPriceBdt:number;quantity:number})=>s + Number(r.unitPriceBdt)*Number(r.quantity),0),
+      totalBdt,
       items: itemsRes.rows, qrDataUrl, holdExpiresAt: b.holdExpiresAt,
     }});
   } catch (e) {

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withTx, releaseExpiredHolds } from '@/lib/booking/db';
-import { normalizeBdPhone } from '@/lib/booking/utils';
+import { normalizeBdPhone, signPayload } from '@/lib/booking/utils';
 import { emitBookingUpdate } from '@/lib/realtime';
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ token: string }> }) {
@@ -23,7 +23,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
     const result = await withTx(async (client) => {
       const res = await client.query(
-        `SELECT b.id, b.status, b.date, b."tableId", b."slotId", b.guests, b.token, s.start, s.label AS "oldSlotLabel", u.phone, t.code AS "tableCode", t.seats, t.active
+        `SELECT b.id, b.serial, b.status, b.date, b."tableId", b."slotId", b.guests, b.token, s.start, s.label AS "oldSlotLabel", u.phone, t.code AS "tableCode", t.seats, t.active
          FROM "Booking" b
          JOIN "TimeSlot" s ON s.id=b."slotId"
          JOIN "User" u ON u.id=b."userId"
@@ -66,9 +66,13 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       );
       if (conflict.rowCount) throw Object.assign(new Error('This table is not available for the selected slot. Please choose another time.'), { status: 409 });
 
+      // Keep the QR payload in sync with the new slot. The public token stays stable
+      // so existing links and payment references keep working.
+      const qrBase = JSON.stringify({ token: b.token, table: b.tableCode, date: newDate, slotId: newSlotId, serial: Number(b.serial) });
+      const qrPayload = JSON.stringify({ ...JSON.parse(qrBase), sig: signPayload(qrBase) });
       await client.query(
-        `UPDATE "Booking" SET date=$2::date, "slotId"=$3, "updatedAt"=NOW() WHERE id=$1`,
-        [b.id, newDate, newSlotId]
+        `UPDATE "Booking" SET date=$2::date, "slotId"=$3, "qrPayload"=$4, "updatedAt"=NOW() WHERE id=$1`,
+        [b.id, newDate, newSlotId, qrPayload]
       );
 
       return {

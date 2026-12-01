@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withTx, releaseExpiredHolds } from '@/lib/booking/db';
+import { cancelBookingCascade } from '@/lib/booking/cancel';
 import { normalizeBdPhone, verifySignedPayload, bookingToken, signPayload, maskPhone } from '@/lib/booking/utils';
 import QRCode from 'qrcode';
 import { emitBookingUpdate } from '@/lib/realtime';
@@ -8,7 +9,7 @@ import { startOnlinePayment } from '@/lib/payments';
 import { sendBookingConfirmation } from '@/lib/booking/notifications';
 import { subtotalOf } from '@/lib/pricing';
 import { calculateCouponDiscount, consumeCoupon } from '@/lib/coupons';
-import { redeemPoints, refundPoints } from '@/lib/loyalty';
+import { redeemPoints } from '@/lib/loyalty';
 
 export async function POST(request: NextRequest) {
   try {
@@ -45,6 +46,7 @@ export async function POST(request: NextRequest) {
     const maxBd = new Date(Date.now() + 6 * 3600_000 + 60 * 86400_000).toISOString().slice(0, 10);
     if (bookingDate < todayBd) return NextResponse.json({ error: 'You cannot book a past date' }, { status: 400 });
     if (bookingDate > maxBd) return NextResponse.json({ error: 'Bookings open up to 60 days ahead' }, { status: 400 });
+    let preorderOrderId: number | null = null;
     const booking = await withTx(async (client) => {
       await client.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [`${tableIdN}:${bookingDate}:${slotIdN}`]);
       // Second lock (always taken after the first) so two tables booked at the same moment never get the same serial number
@@ -137,7 +139,8 @@ export async function POST(request: NextRequest) {
            VALUES ($1,'BOOKING','NEW',$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,NOW(),NOW()) RETURNING id`,
           [bookingRow.token, bookingRow.id, bookingRow.tableId, guestsN, cleanName, normalizedPhone, normalizedEmail, online ? 'ONLINE' : 'PAY_AT_SHOP', coupon.code, subtotalBdt, discountBdt, orderTotalBdt, loyaltyUsed]
         );
-        const orderId = oRes.rows[0].id;
+        const orderId = Number(oRes.rows[0].id);
+        preorderOrderId = orderId;
         for (const it of validItems) {
           await client.query(
             `INSERT INTO "OrderItem" ("orderId","menuItemId","quantity","unitPriceBdt","options","createdAt","updatedAt") VALUES ($1,$2,$3,$4,$5,NOW(),NOW())`,
@@ -151,7 +154,7 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      return { booking: bookingRow, table, slot, userId, user: { name: cleanName, phone: normalizedPhone }, totalBdt: orderTotalBdt, subtotalBdt, discountBdt, couponCode: coupon.code, loyaltyUsed, items: validItems };
+      return { booking: bookingRow, orderId: preorderOrderId, table, slot, userId, user: { name: cleanName, phone: normalizedPhone }, totalBdt: orderTotalBdt, subtotalBdt, discountBdt, couponCode: coupon.code, loyaltyUsed, items: validItems };
     });
 
     let paymentUrl: string | null = null;
@@ -162,21 +165,22 @@ export async function POST(request: NextRequest) {
       await withTx(async (c) => {
         await c.query(`UPDATE "Booking" SET status='CONFIRMED', "holdExpiresAt"=NULL, "updatedAt"=NOW() WHERE id=$1`, [booking.booking.id]);
         await c.query(
-          `INSERT INTO "Payment" ("bookingId","gateway","method","amountBdt","status","createdAt","updatedAt")
-           VALUES ($1,'NONE','PAY_AT_SHOP',0,'PAID',NOW(),NOW())`,
-          [booking.booking.id]
+          `INSERT INTO "Payment" ("bookingId","orderId","gateway","method","amountBdt","status","createdAt","updatedAt")
+           VALUES ($1,$2,'NONE','PAY_AT_SHOP',0,'PAID',NOW(),NOW())`,
+          [booking.booking.id, booking.orderId]
         );
+        if (booking.orderId) {
+          await c.query(`UPDATE "Order" SET status='PREPARING', "updatedAt"=NOW() WHERE id=$1 AND status='NEW'`, [booking.orderId]);
+        }
       });
     } else if (online) {
       paymentAmountBdt = booking.totalBdt > 0 ? booking.totalBdt : await depositBdtAsync();
       try {
-        paymentUrl = await startOnlinePayment(booking.booking.id, paymentAmountBdt, { name: booking.user.name, phone: booking.user.phone });
+        paymentUrl = await startOnlinePayment(booking.booking.id, paymentAmountBdt, { name: booking.user.name, phone: booking.user.phone }, booking.orderId);
       } catch (gwErr) {
         console.error('Could not start online payment', gwErr);
         await withTx(async (c) => {
-          await c.query(`UPDATE "Booking" SET status='CANCELLED', "updatedAt"=NOW() WHERE id=$1`, [booking.booking.id]);
-          if (booking.loyaltyUsed) await refundPoints(c, booking.userId, Number(booking.loyaltyUsed));
-          if (booking.couponCode) await c.query(`UPDATE "Coupon" SET "usedCount"=GREATEST(0,"usedCount"-1), "updatedAt"=NOW() WHERE UPPER(code)=UPPER($1)`, [booking.couponCode]);
+          await cancelBookingCascade(c, Number(booking.booking.id), { from: ['HELD'] });
         });
         emitBookingUpdate({ type: 'booking.updated', date: bookingDate, slotId: slotIdN, tableId: tableIdN, status: 'CANCELLED', bookingId: booking.booking.id, token: booking.booking.token });
         return NextResponse.json({ error: 'The payment gateway is not reachable right now. Please try again or choose Pay at shop.' }, { status: 502 });
