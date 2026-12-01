@@ -8,6 +8,7 @@ interface SlotSelectorProps {
   selectedDate: string;
   onSelectDate: (d: string) => void;
   slots: TimeSlot[];
+  bookableSlotIds: number[];
   selectedSlotId: number | null;
   onSelectSlot: (id: number) => void;
   selectedSeats: number | 'all';
@@ -109,11 +110,27 @@ export default function SlotSelector(p: SlotSelectorProps) {
                 <div className="flex flex-wrap gap-2">
                   {g.items.map((s) => {
                     const active = s.id === p.selectedSlotId;
+                    const bookable = p.bookableSlotIds.includes(s.id);
                     return (
-                      <button key={s.id} onClick={() => p.onSelectSlot(s.id)}
-                        className={`rounded-xl border px-3.5 py-2 text-left transition cursor-pointer ${active ? 'border-accent bg-accent text-[#1e1610] shadow-md shadow-accent/30' : 'border-[#e8dccb] bg-[#fbf8f3] text-primary-dark hover:border-accent'}`}>
+                      <button
+                        key={s.id}
+                        onClick={() => p.onSelectSlot(s.id)}
+                        disabled={!bookable}
+                        title={bookable ? undefined : (en ? 'This slot has already started' : 'এই স্লটের সময় শেষ হয়ে গেছে')}
+                        className={`rounded-xl border px-3.5 py-2 text-left transition ${
+                          !bookable
+                            ? 'cursor-not-allowed border-[#e8dccb] bg-[#f2ece3] text-muted/50'
+                            : active
+                              ? 'border-accent bg-accent text-[#1e1610] shadow-md shadow-accent/30 cursor-pointer'
+                              : 'border-[#e8dccb] bg-[#fbf8f3] text-primary-dark hover:border-accent cursor-pointer'
+                        }`}
+                      >
                         <span className="block text-sm font-bold leading-tight">{fmt(s.start)}</span>
-                        <span className={`block text-[10px] ${active ? 'text-[#4b2e1e]' : 'text-muted'}`}>{en ? 'until' : 'পর্যন্ত'} {fmt(s.end)}</span>
+                        <span className={`block text-[10px] ${active && bookable ? 'text-[#4b2e1e]' : 'text-muted'}`}>
+                          {bookable
+                            ? `${en ? 'until' : 'পর্যন্ত'} ${fmt(s.end)}`
+                            : (en ? 'Already started' : 'শুরু হয়ে গেছে')}
+                        </span>
                       </button>
                     );
                   })}

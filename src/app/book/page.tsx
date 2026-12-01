@@ -13,21 +13,25 @@ import { CheckIcon } from '@/components/Icons';
 import { SiteFooter } from '@/components/Landing';
 import { Table, TimeSlot, MenuCategory, MenuItem, CartItem } from '@/types';
 
+// Use Bangladesh time everywhere so the UI agrees with the booking API.
+function bdNow() {
+  return new Date(Date.now() + 6 * 3600_000);
+}
+
+function isSlotInFuture(dateStr: string, slot: TimeSlot) {
+  return new Date(`${dateStr}T${slot.start}:00+06:00`).getTime() > Date.now();
+}
+
 function getUpcomingDates() {
   const dates = [];
-  const today = new Date();
+  const today = bdNow();
   const dayNamesEn = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
   for (let i = 0; i < 7; i++) {
-    const d = new Date();
-    d.setDate(today.getDate() + i);
-    const yyyy = d.getFullYear();
-    const mm = String(d.getMonth() + 1).padStart(2, '0');
-    const dd = String(d.getDate()).padStart(2, '0');
-    const dateStr = `${yyyy}-${mm}-${dd}`;
-
-    const label = `${d.getDate()} ${d.toLocaleString('default', { month: 'short' })}`;
-    const dayName = i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : dayNamesEn[d.getDay()];
+    const d = new Date(today.getTime() + i * 86400_000);
+    const dateStr = d.toISOString().slice(0, 10);
+    const label = `${d.getUTCDate()} ${d.toLocaleString('default', { month: 'short', timeZone: 'UTC' })}`;
+    const dayName = i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : dayNamesEn[d.getUTCDay()];
 
     dates.push({ dateStr, label, dayName });
   }
@@ -76,7 +80,6 @@ export default function Home() {
 
         if (slotsRes.slots?.length > 0) {
           setSlots(slotsRes.slots);
-          setSelectedSlotId(slotsRes.slots[0].id);
         }
         if (menuRes.categories && menuRes.items) {
           setCategories(menuRes.categories);
@@ -94,12 +97,34 @@ export default function Home() {
     loadInitialData();
   }, []);
 
+  // If today's slots are all over, show tomorrow instead of offering started slots.
+  const effectiveDate = useMemo(() => {
+    if (slots.length === 0) return selectedDate;
+    const hasFuture = slots.some((s) => isSlotInFuture(selectedDate, s));
+    if (!hasFuture && selectedDate === upcomingDates[0].dateStr && upcomingDates[1]) {
+      return upcomingDates[1].dateStr;
+    }
+    return selectedDate;
+  }, [slots, selectedDate, upcomingDates]);
+
+  const bookableSlots = useMemo(
+    () => slots.filter((s) => isSlotInFuture(effectiveDate, s)),
+    [slots, effectiveDate]
+  );
+  const bookableSlotIds = useMemo(() => bookableSlots.map((s) => s.id), [bookableSlots]);
+
+  // Derived selection: never use a started slot, even if state still points at one.
+  const activeSlotId = useMemo(() => {
+    if (selectedSlotId && bookableSlots.some((s) => s.id === selectedSlotId)) return selectedSlotId;
+    return bookableSlots[0]?.id ?? null;
+  }, [bookableSlots, selectedSlotId]);
+
   useEffect(() => {
-    if (!selectedDate || !selectedSlotId) return;
+    if (!effectiveDate || !activeSlotId) return;
     const controller = new AbortController();
     (async () => {
       try {
-        const res = await fetch(`/api/tables?date=${selectedDate}&slotId=${selectedSlotId}`, { signal: controller.signal });
+        const res = await fetch(`/api/tables?date=${effectiveDate}&slotId=${activeSlotId}`, { signal: controller.signal });
         const data = await res.json();
         if (controller.signal.aborted) return;
         if (data.tables) {
@@ -111,25 +136,25 @@ export default function Home() {
       }
     })();
     return () => controller.abort();
-  }, [selectedDate, selectedSlotId]);
+  }, [effectiveDate, activeSlotId]);
 
   const socketRef = useRef<Socket | null>(null);
   useEffect(() => {
-    if (!selectedDate || !selectedSlotId) return;
+    if (!effectiveDate || !activeSlotId) return;
     if (!socketRef.current) socketRef.current = io({ path: '/socket.io' });
     const socket = socketRef.current;
-    socket.emit('join-slot', { date: selectedDate, slotId: selectedSlotId });
+    socket.emit('join-slot', { date: effectiveDate, slotId: activeSlotId });
     const onUpdate = (payload: { date: string; slotId: number }) => {
-      if (payload?.date === selectedDate && Number(payload?.slotId) === Number(selectedSlotId)) {
-        void fetch(`/api/tables?date=${selectedDate}&slotId=${selectedSlotId}`).then(r=>r.json()).then(data=>{ if(data.tables){ setTables(data.tables); setSelectedTable(prev=>prev?data.tables.find((t:Table)=>t.id===prev.id)||prev:null); }}).catch(()=>{});
+      if (payload?.date === effectiveDate && Number(payload?.slotId) === Number(activeSlotId)) {
+        void fetch(`/api/tables?date=${effectiveDate}&slotId=${activeSlotId}`).then(r=>r.json()).then(data=>{ if(data.tables){ setTables(data.tables); setSelectedTable(prev=>prev?data.tables.find((t:Table)=>t.id===prev.id)||prev:null); }}).catch(()=>{});
       }
     };
     socket.on('booking.updated', onUpdate);
     return () => {
-      socket.emit('leave-slot', { date: selectedDate, slotId: selectedSlotId });
+      socket.emit('leave-slot', { date: effectiveDate, slotId: activeSlotId });
       socket.off('booking.updated', onUpdate);
     };
-  }, [selectedDate, selectedSlotId]);
+  }, [effectiveDate, activeSlotId]);
 
   useEffect(() => () => { socketRef.current?.disconnect(); socketRef.current = null; }, []);
 
@@ -157,8 +182,8 @@ export default function Home() {
   }, [tables]);
 
   const activeSlot = useMemo(
-    () => slots.find((s) => s.id === selectedSlotId) || null,
-    [slots, selectedSlotId]
+    () => slots.find((s) => s.id === activeSlotId) || null,
+    [slots, activeSlotId]
   );
 
   const handleSelectTable = (table: Table) => {
@@ -250,10 +275,11 @@ export default function Home() {
         <div className="mx-auto w-full max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-5">
           <SlotSelector
             dates={upcomingDates}
-            selectedDate={selectedDate}
+            selectedDate={effectiveDate}
             onSelectDate={(d) => setSelectedDate(d)}
             slots={slots}
-            selectedSlotId={selectedSlotId}
+            bookableSlotIds={bookableSlotIds}
+            selectedSlotId={activeSlotId}
             onSelectSlot={(id) => setSelectedSlotId(id)}
             selectedSeats={selectedSeats}
             onSelectSeats={(seats) => setSelectedSeats(seats)}
@@ -296,7 +322,7 @@ export default function Home() {
                 isMobileOpen={isMobileDrawerOpen}
                 onCloseMobile={() => setIsMobileDrawerOpen(false)}
                 selectedSlot={activeSlot}
-                selectedDate={selectedDate}
+                selectedDate={effectiveDate}
                 categories={categories}
                 items={menuItems}
                 cart={cart}
@@ -312,7 +338,7 @@ export default function Home() {
       <CartBar
         cart={cart}
         selectedTable={selectedTable}
-        selectedDate={selectedDate}
+        selectedDate={effectiveDate}
         selectedSlot={activeSlot}
         onUpdateQty={handleUpdateCartQty}
         onRemoveItem={handleRemoveCartItem}
@@ -330,7 +356,7 @@ export default function Home() {
         lang={lang}
         cart={cart}
         selectedTable={selectedTable}
-        selectedDate={selectedDate}
+        selectedDate={effectiveDate}
         selectedSlot={activeSlot}
         onSuccess={(booking) => { setBookingOpen(false); setCart([]); setIsCartModalOpen(false); showToast(lang==='en'?'Booking confirmed!':'বুকিং নিশ্চিত হয়েছে!'); router.push(`/booking/${booking.token}`); }}
       />
