@@ -145,7 +145,7 @@ export default function WalkInOrderPage() {
                   {categories.filter((c) => c.active).map((c) => <button key={c.id} onClick={() => setCat(c.id)} className={`rounded-full px-3 py-1.5 text-xs font-bold ${cat === c.id ? 'bg-primary-dark text-white' : 'bg-background text-muted'}`}>{lang === 'en' ? c.name : (c.nameBn || c.name)}</button>)}
                 </div>
                 <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={L('Search menu…', 'মেনু খুঁজুন…')} className="mt-4 w-full rounded-xl border border-border bg-background px-4 py-3 text-sm" />
-                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:max-h-[55vh] lg:overflow-y-auto lg:pr-1 scrollbar-thin">
                   {shownItems.map((item) => (
                     <button key={item.id} onClick={() => addItem(item)} className="flex items-center justify-between gap-3 rounded-xl border border-border bg-background p-4 text-left hover:border-accent cursor-pointer">
                       <div>
@@ -159,7 +159,7 @@ export default function WalkInOrderPage() {
               </div>
             </div>
 
-            <div ref={cartRef} className="lg:col-span-5 rounded-2xl border border-border bg-surface p-5 lg:sticky lg:top-24">
+            <div ref={cartRef} className="lg:col-span-5 rounded-2xl border border-border bg-surface p-5 lg:sticky lg:top-24 lg:max-h-[80vh] lg:overflow-y-auto scrollbar-thin">
               <h2 className="font-display text-2xl font-semibold text-primary-dark">{L('Your order', 'আপনার অর্ডার')}</h2>
               <div className="mt-4 space-y-2">
                 {cart.length === 0 && <p className="text-sm text-muted">{L('No items yet.', 'এখনো কিছু যোগ করা হয়নি।')}</p>}

@@ -347,7 +347,7 @@ export default function TableMenuPanel({
 
   return (
     <>
-      <div className="hidden lg:block h-[680px] sticky top-[88px] rounded-3xl border border-border-light bg-surface shadow-[0_1px_3px_rgba(36,24,16,0.02),0_12px_32px_-12px_rgba(36,24,16,0.08)] overflow-hidden">
+      <div className="hidden lg:block h-[680px] lg:h-[min(680px,80vh)] sticky top-[88px] rounded-3xl border border-border-light bg-surface shadow-[0_1px_3px_rgba(36,24,16,0.02),0_12px_32px_-12px_rgba(36,24,16,0.08)] overflow-hidden">
         {renderPanelContent(false)}
       </div>
       {isMobileOpen && selectedTable && (
