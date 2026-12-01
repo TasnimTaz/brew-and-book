@@ -109,6 +109,39 @@ export async function sendBookingReminder(bookingId: number): Promise<{ sent: bo
   return { sent: true };
 }
 
+export async function sendOrderConfirmation(orderId: number): Promise<{ sent: boolean; reason?: string }> {
+  const r = await pool.query(
+    `SELECT o.id, o.token, o."totalBdt", o."customerName", o."customerPhone", o."customerEmail", t.code AS "tableCode", o.guests
+     FROM "Order" o LEFT JOIN "Table" t ON t.id=o."tableId" WHERE o.id=$1 LIMIT 1`,
+    [orderId]
+  );
+  if (!r.rowCount) return { sent: false, reason: 'not-found' };
+  const row = r.rows[0] as { id: number; token: string; totalBdt: number; customerName: string | null; customerPhone: string | null; customerEmail: string | null; tableCode: string | null; guests: number };
+  const link = `${appUrl()}/order/${encodeURIComponent(row.token)}`;
+  const customer = row.customerName || 'Customer';
+  const table = row.tableCode ? `Table ${row.tableCode}` : 'your table';
+  const msg = `Brew & Book: Your order is placed. Token: ${row.token}, ${table}, ${row.guests} guest(s), Total BDT ${row.totalBdt}. Track: ${link}`;
+
+  let smsOk = false;
+  if (row.customerPhone) {
+    const sms = await sendSms(row.customerPhone, msg);
+    smsOk = !!sms.ok;
+    if (!smsOk) console.warn('Order confirmation SMS failed', { orderId, error: sms.ok ? '' : sms.error });
+  }
+  let emailOk = false;
+  if (row.customerEmail && emailEnabled()) {
+    const subject = `Brew & Book order placed - ${row.token}`;
+    const html = `<div style="font-family:Arial,sans-serif;line-height:1.5;color:#2b2118"><h2>Brew & Book order placed</h2><p>Hi ${customer},</p><ul><li><b>Token:</b> ${row.token}</li><li><b>Table:</b> ${table}</li><li><b>Guests:</b> ${row.guests}</li><li><b>Total:</b> BDT ${row.totalBdt}</li></ul><p><a href="${link}">Track your order</a></p></div>`;
+    const mail = await sendEmail(row.customerEmail, subject, html, msg).catch((e) => {
+      console.error('Order confirmation email failed', e);
+      return { ok: false as const, error: 'Failed to send email' };
+    });
+    emailOk = !!mail.ok;
+  }
+  if (!smsOk && !emailOk) return { sent: false, reason: 'no-channel' };
+  return { sent: true };
+}
+
 export async function sendDueReminders(windowMinutes = 120): Promise<{ checked: number; sent: number; failed: number }> {
   // Bookings starting within next windowMinutes, at least 15 min away, not reminded/cancelled.
   const due = await pool.query(

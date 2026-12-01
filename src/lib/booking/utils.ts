@@ -51,6 +51,17 @@ export function bookingToken(tableCode: string, dateStr: string, serial: number)
   return `BB-${date}-${tableCode}-S${String(serial).padStart(3, '0')}-${suffix}`;
 }
 
+export function orderToken(tableCode: string, dateStr: string, serial: number): string {
+  const date = dateStr.replace(/-/g, '');
+  const code = tableCode.replace(/[^A-Z0-9]/gi, '').toUpperCase().slice(0, 12) || 'TBL';
+  const suffix = crypto.randomBytes(4).toString('hex').toUpperCase();
+  return `BW-${date}-${code}-O${String(serial).padStart(3, '0')}-${suffix}`;
+}
+
+export function isValidOrderToken(token: string): boolean {
+  return /^BW-\d{8}-[A-Z0-9]+-O\d{3}-[A-F0-9]{8}$/i.test(token);
+}
+
 export function parseTokenDate(token: string): string | null {
   const m = token.match(/^BB-(\d{4})(\d{2})(\d{2})-/);
   if (!m) return null;

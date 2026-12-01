@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { pool } from '@/lib/db';
 import { requireAdmin } from '@/lib/admin-auth';
 import { emitBookingUpdate } from '@/lib/realtime';
+import { withTx } from '@/lib/booking/db';
+import { earnPoints } from '@/lib/loyalty';
 
 const ACTIONS: Record<string, { from: string[]; to: string }> = {
   complete: { from: ['CONFIRMED'], to: 'COMPLETED' }, // guest checked in
@@ -27,6 +29,19 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     );
     if (!res.rowCount) return NextResponse.json({ error: `This booking cannot be changed (it must be ${rule.from.join(' or ').toLowerCase()})` }, { status: 409 });
     const b = res.rows[0];
+
+    if (rule.to === 'COMPLETED') {
+      const info = await pool.query(
+        `SELECT b."userId" AS "userId", COALESCE(SUM(o."totalBdt"),0)::int AS total
+         FROM "Booking" b LEFT JOIN "Order" o ON o."bookingId"=b.id
+         WHERE b.id=$1 GROUP BY b."userId" LIMIT 1`,
+        [bookingId]
+      );
+      if (info.rowCount && Number(info.rows[0].total) > 0) {
+        await withTx(async (c) => { await earnPoints(c, Number(info.rows[0].userId), Number(info.rows[0].total)); });
+      }
+    }
+
     emitBookingUpdate({ type: 'booking.updated', date: b.dstr, slotId: b.slotId, tableId: b.tableId, status: rule.to, bookingId: b.id, token: b.token });
     return NextResponse.json({ ok: true, status: rule.to });
   } catch (e) {

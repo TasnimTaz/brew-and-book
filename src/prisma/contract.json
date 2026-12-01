@@ -8,6 +8,10 @@
       "model": "Booking",
       "namespace": "public"
     },
+    "Coupon": {
+      "model": "Coupon",
+      "namespace": "public"
+    },
     "MenuCategory": {
       "model": "MenuCategory",
       "namespace": "public"
@@ -71,6 +75,57 @@
               {
                 "name": "COMPLETED",
                 "value": "COMPLETED"
+              }
+            ]
+          },
+          "CouponType": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "PERCENT",
+                "value": "PERCENT"
+              },
+              {
+                "name": "FIXED",
+                "value": "FIXED"
+              }
+            ]
+          },
+          "OrderKind": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "BOOKING",
+                "value": "BOOKING"
+              },
+              {
+                "name": "WALKIN",
+                "value": "WALKIN"
+              }
+            ]
+          },
+          "OrderStatus": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "NEW",
+                "value": "NEW"
+              },
+              {
+                "name": "PREPARING",
+                "value": "PREPARING"
+              },
+              {
+                "name": "READY",
+                "value": "READY"
+              },
+              {
+                "name": "SERVED",
+                "value": "SERVED"
+              },
+              {
+                "name": "CANCELLED",
+                "value": "CANCELLED"
               }
             ]
           },
@@ -434,6 +489,142 @@
               "table": "Booking"
             }
           },
+          "Coupon": {
+            "fields": {
+              "active": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "code": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "expiresAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "maxUses": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "minSpendBdt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "type": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "CouponType",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "usedCount": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "value": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {},
+            "storage": {
+              "fields": {
+                "active": {
+                  "column": "active"
+                },
+                "code": {
+                  "column": "code"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "expiresAt": {
+                  "column": "expiresAt"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "maxUses": {
+                  "column": "maxUses"
+                },
+                "minSpendBdt": {
+                  "column": "minSpendBdt"
+                },
+                "type": {
+                  "column": "type"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                },
+                "usedCount": {
+                  "column": "usedCount"
+                },
+                "value": {
+                  "column": "value"
+                }
+              },
+              "namespaceId": "public",
+              "table": "Coupon"
+            }
+          },
           "MenuCategory": {
             "fields": {
               "active": {
@@ -712,9 +903,16 @@
           "Order": {
             "fields": {
               "bookingId": {
-                "nullable": false,
+                "nullable": true,
                 "type": {
                   "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "couponCode": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
                   "kind": "scalar"
                 }
               },
@@ -728,10 +926,126 @@
                   }
                 }
               },
+              "customerEmail": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "customerName": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "customerPhone": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "discountBdt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "guests": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "id": {
                 "nullable": false,
                 "type": {
                   "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "kind": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "OrderKind",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "loyaltyEarned": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "loyaltySpent": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "note": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "paymentMethod": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "PaymentMethod",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "status": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "OrderStatus",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "subtotalBdt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "tableId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "token": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
                   "kind": "scalar"
                 }
               },
@@ -756,7 +1070,7 @@
             "relations": {
               "booking": {
                 "cardinality": "N:1",
-                "nullable": false,
+                "nullable": true,
                 "on": {
                   "localFields": [
                     "bookingId"
@@ -784,6 +1098,37 @@
                   "model": "OrderItem",
                   "namespace": "public"
                 }
+              },
+              "payments": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "orderId"
+                  ]
+                },
+                "to": {
+                  "model": "Payment",
+                  "namespace": "public"
+                }
+              },
+              "table": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "tableId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Table",
+                  "namespace": "public"
+                }
               }
             },
             "storage": {
@@ -791,11 +1136,56 @@
                 "bookingId": {
                   "column": "bookingId"
                 },
+                "couponCode": {
+                  "column": "couponCode"
+                },
                 "createdAt": {
                   "column": "createdAt"
                 },
+                "customerEmail": {
+                  "column": "customerEmail"
+                },
+                "customerName": {
+                  "column": "customerName"
+                },
+                "customerPhone": {
+                  "column": "customerPhone"
+                },
+                "discountBdt": {
+                  "column": "discountBdt"
+                },
+                "guests": {
+                  "column": "guests"
+                },
                 "id": {
                   "column": "id"
+                },
+                "kind": {
+                  "column": "kind"
+                },
+                "loyaltyEarned": {
+                  "column": "loyaltyEarned"
+                },
+                "loyaltySpent": {
+                  "column": "loyaltySpent"
+                },
+                "note": {
+                  "column": "note"
+                },
+                "paymentMethod": {
+                  "column": "paymentMethod"
+                },
+                "status": {
+                  "column": "status"
+                },
+                "subtotalBdt": {
+                  "column": "subtotalBdt"
+                },
+                "tableId": {
+                  "column": "tableId"
+                },
+                "token": {
+                  "column": "token"
                 },
                 "totalBdt": {
                   "column": "totalBdt"
@@ -1065,7 +1455,7 @@
                 }
               },
               "bookingId": {
-                "nullable": false,
+                "nullable": true,
                 "type": {
                   "codecId": "pg/int4@1",
                   "kind": "scalar"
@@ -1115,6 +1505,13 @@
                   "plane": "domain"
                 }
               },
+              "orderId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "rawResponse": {
                 "nullable": true,
                 "type": {
@@ -1149,7 +1546,7 @@
             "relations": {
               "booking": {
                 "cardinality": "N:1",
-                "nullable": false,
+                "nullable": true,
                 "on": {
                   "localFields": [
                     "bookingId"
@@ -1160,6 +1557,22 @@
                 },
                 "to": {
                   "model": "Booking",
+                  "namespace": "public"
+                }
+              },
+              "order": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "orderId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Order",
                   "namespace": "public"
                 }
               }
@@ -1186,6 +1599,9 @@
                 },
                 "method": {
                   "column": "method"
+                },
+                "orderId": {
+                  "column": "orderId"
                 },
                 "rawResponse": {
                   "column": "rawResponse"
@@ -1314,6 +1730,21 @@
                 },
                 "to": {
                   "model": "Booking",
+                  "namespace": "public"
+                }
+              },
+              "orders": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "tableId"
+                  ]
+                },
+                "to": {
+                  "model": "Order",
                   "namespace": "public"
                 }
               }
@@ -1493,6 +1924,13 @@
                   "kind": "scalar"
                 }
               },
+              "loyaltyPoints": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "name": {
                 "nullable": false,
                 "type": {
@@ -1573,6 +2011,9 @@
                 },
                 "id": {
                   "column": "id"
+                },
+                "loyaltyPoints": {
+                  "column": "loyaltyPoints"
                 },
                 "name": {
                   "column": "name"
@@ -1833,6 +2274,125 @@
                 }
               ]
             },
+            "Coupon": {
+              "checks": [
+                {
+                  "expression": "\"type\" IN ('PERCENT', 'FIXED')",
+                  "name": "Coupon_type_check_ac23c085",
+                  "prefix": "Coupon_type_check"
+                }
+              ],
+              "columns": {
+                "active": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": true
+                  },
+                  "nullable": false
+                },
+                "code": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "expiresAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "maxUses": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
+                },
+                "minSpendBdt": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nullable": false
+                },
+                "type": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "FIXED"
+                  },
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "CouponType",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "usedCount": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nullable": false
+                },
+                "value": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "code"
+                  ]
+                }
+              ]
+            },
             "MenuCategory": {
               "columns": {
                 "active": {
@@ -2036,11 +2596,33 @@
               "uniques": []
             },
             "Order": {
+              "checks": [
+                {
+                  "expression": "\"kind\" IN ('BOOKING', 'WALKIN')",
+                  "name": "Order_kind_check_af876b9f",
+                  "prefix": "Order_kind_check"
+                },
+                {
+                  "expression": "\"paymentMethod\" IN ('ONLINE', 'PAY_AT_SHOP', 'DEPOSIT')",
+                  "name": "Order_paymentMethod_check_442a1ab0",
+                  "prefix": "Order_paymentMethod_check"
+                },
+                {
+                  "expression": "\"status\" IN ('NEW', 'PREPARING', 'READY', 'SERVED', 'CANCELLED')",
+                  "name": "Order_status_check_4f085e68",
+                  "prefix": "Order_status_check"
+                }
+              ],
               "columns": {
                 "bookingId": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
-                  "nullable": false
+                  "nullable": true
+                },
+                "couponCode": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
                 },
                 "createdAt": {
                   "codecId": "pg/timestamptz-date@1",
@@ -2054,6 +2636,39 @@
                     "precision": 3
                   }
                 },
+                "customerEmail": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "customerName": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "customerPhone": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "discountBdt": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nullable": false
+                },
+                "guests": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 1
+                  },
+                  "nullable": false
+                },
                 "id": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
@@ -2061,6 +2676,93 @@
                     "expression": "autoincrement()",
                     "kind": "function"
                   },
+                  "nullable": false
+                },
+                "kind": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "BOOKING"
+                  },
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "OrderKind",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "loyaltyEarned": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nullable": false
+                },
+                "loyaltySpent": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nullable": false
+                },
+                "note": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "paymentMethod": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "PAY_AT_SHOP"
+                  },
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "PaymentMethod",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "status": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "NEW"
+                  },
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "OrderStatus",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "subtotalBdt": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nullable": false
+                },
+                "tableId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
+                },
+                "token": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
                   "nullable": false
                 },
                 "totalBdt": {
@@ -2096,6 +2798,25 @@
                     "namespaceId": "public",
                     "tableName": "Booking"
                   }
+                },
+                {
+                  "index": {
+                    "name": "Order_tableId_idx_f5c39e5c"
+                  },
+                  "source": {
+                    "columns": [
+                      "tableId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Order"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Table"
+                  }
                 }
               ],
               "indexes": [
@@ -2106,6 +2827,31 @@
                   "name": "Order_bookingId_idx_17848f4a",
                   "prefix": "Order_bookingId_idx",
                   "unique": false
+                },
+                {
+                  "columns": [
+                    "customerPhone"
+                  ],
+                  "name": "Order_customerPhone_idx_1a740fd5",
+                  "prefix": "Order_customerPhone_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "kind",
+                    "status"
+                  ],
+                  "name": "Order_kind_status_idx_8034fcaa",
+                  "prefix": "Order_kind_status_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "tableId"
+                  ],
+                  "name": "Order_tableId_idx_f5c39e5c",
+                  "prefix": "Order_tableId_idx",
+                  "unique": false
                 }
               ],
               "primaryKey": {
@@ -2113,7 +2859,13 @@
                   "id"
                 ]
               },
-              "uniques": []
+              "uniques": [
+                {
+                  "columns": [
+                    "token"
+                  ]
+                }
+              ]
             },
             "OrderItem": {
               "columns": {
@@ -2369,7 +3121,7 @@
                 "bookingId": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
-                  "nullable": false
+                  "nullable": true
                 },
                 "createdAt": {
                   "codecId": "pg/timestamptz-date@1",
@@ -2416,6 +3168,11 @@
                     "namespaceId": "public",
                     "plane": "storage"
                   }
+                },
+                "orderId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
                 },
                 "rawResponse": {
                   "codecId": "pg/json@1",
@@ -2465,6 +3222,25 @@
                     "namespaceId": "public",
                     "tableName": "Booking"
                   }
+                },
+                {
+                  "index": {
+                    "name": "Payment_orderId_idx_d284871b"
+                  },
+                  "source": {
+                    "columns": [
+                      "orderId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Payment"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Order"
+                  }
                 }
               ],
               "indexes": [
@@ -2482,6 +3258,14 @@
                   ],
                   "name": "Payment_gatewayTxnId_idx_72277785",
                   "prefix": "Payment_gatewayTxnId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "orderId"
+                  ],
+                  "name": "Payment_orderId_idx_d284871b",
+                  "prefix": "Payment_orderId_idx",
                   "unique": false
                 }
               ],
@@ -2712,6 +3496,15 @@
                   },
                   "nullable": false
                 },
+                "loyaltyPoints": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nullable": false
+                },
                 "name": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -2773,6 +3566,30 @@
                 "COMPLETED"
               ]
             },
+            "CouponType": {
+              "kind": "valueSet",
+              "values": [
+                "PERCENT",
+                "FIXED"
+              ]
+            },
+            "OrderKind": {
+              "kind": "valueSet",
+              "values": [
+                "BOOKING",
+                "WALKIN"
+              ]
+            },
+            "OrderStatus": {
+              "kind": "valueSet",
+              "values": [
+                "NEW",
+                "PREPARING",
+                "READY",
+                "SERVED",
+                "CANCELLED"
+              ]
+            },
             "PaymentMethod": {
               "kind": "valueSet",
               "values": [
@@ -2815,10 +3632,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "4893d656909c890e0e36b20a1eb59ba0908c0fa5388c3038971c2624386222d6"
+    "storageHash": "18692e6c71099c193802e69fc384624e40cc656b0359dc25b1f7b1afa83ce242"
   },
   "execution": {
-    "executionHash": "6b79a13574d8742452fa57ab0058c9b5fdf44e60bc20fe68d926722229f1528d",
+    "executionHash": "b867b1801d3e22ba8c66b49988b3700b1793e45dfc6a21fe52147f463e381c68",
     "mutations": {
       "defaults": [
         {
@@ -2852,6 +3669,41 @@
           },
           "ref": {
             "entry": "Booking",
+            "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "Coupon",
+            "field": "createdAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "Coupon",
             "field": "updatedAt",
             "namespace": "public"
           }

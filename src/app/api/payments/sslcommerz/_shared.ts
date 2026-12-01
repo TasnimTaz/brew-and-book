@@ -13,7 +13,8 @@ export async function readForm(request: NextRequest): Promise<Record<string, str
 }
 
 export function backToBooking(token: string | null, payment: string) {
-  const path = token ? `/booking/${encodeURIComponent(token)}?payment=${payment}` : '/';
+  const base = token?.startsWith('BW-') ? '/order' : '/booking';
+  const path = token ? `${base}/${encodeURIComponent(token)}?payment=${payment}` : '/';
   return NextResponse.redirect(`${appUrl()}${path}`, 303);
 }
 

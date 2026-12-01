@@ -5,19 +5,23 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Table, MenuCategory, MenuItem } from '@/types';
 import AdminBookings from '@/components/AdminBookings';
+import AdminOrders from '@/components/AdminOrders';
+import AdminCoupons from '@/components/AdminCoupons';
 import {
   CheckIcon,
   CoffeeIcon,
   LayoutGridIcon,
   LogOutIcon,
   PlusIcon,
+  ShoppingBagIcon,
+  SparklesIcon,
   TrashIcon,
   XIcon,
 } from '@/components/Icons';
 
 export default function AdminPage() {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<'menu' | 'tables' | 'bookings' | 'settings'>('bookings');
+  const [activeTab, setActiveTab] = useState<'menu' | 'tables' | 'bookings' | 'orders' | 'coupons' | 'settings'>('bookings');
   const [settings, setSettings] = useState<{ depositBdt: number; emailEnabled: boolean; onlinePaymentEnabled: boolean } | null>(null);
   const [depositDraft, setDepositDraft] = useState('100');
   const [categories, setCategories] = useState<MenuCategory[]>([]);
@@ -443,6 +447,8 @@ export default function AdminPage() {
         <div className="flex gap-2 overflow-x-auto border-b border-border">
           {([
             ['bookings', 'Bookings & Payments', CheckIcon],
+            ['orders', 'Live Orders', ShoppingBagIcon],
+            ['coupons', 'Coupons & Loyalty', SparklesIcon],
             ['menu', 'Menu & Categories', CoffeeIcon],
             ['tables', 'Table Layout', LayoutGridIcon],
             ['settings', 'Settings', LayoutGridIcon],
@@ -460,8 +466,9 @@ export default function AdminPage() {
           ))}
         </div>
 
-        {/* TAB 1: MENU */}
         {activeTab === 'bookings' && <AdminBookings adminFetch={adminFetch} />}
+        {activeTab === 'orders' && <AdminOrders adminFetch={adminFetch} />}
+        {activeTab === 'coupons' && <AdminCoupons adminFetch={adminFetch} />}
 
         {activeTab === 'settings' && (
           <div className="max-w-2xl space-y-6">

@@ -6,12 +6,15 @@ import { emitBookingUpdate } from '@/lib/realtime';
 import { sslEnabled, depositBdtAsync } from '@/lib/sslcommerz';
 import { startOnlinePayment } from '@/lib/payments';
 import { sendBookingConfirmation } from '@/lib/booking/notifications';
+import { subtotalOf } from '@/lib/pricing';
+import { calculateCouponDiscount, consumeCoupon } from '@/lib/coupons';
+import { redeemPoints, refundPoints } from '@/lib/loyalty';
 
 export async function POST(request: NextRequest) {
   try {
     await releaseExpiredHolds().catch(() => {});
     const body = await request.json();
-    const { tableId, slotId, date, guests, name, phone, email, note, cart, verification, paymentMethod } = body;
+    const { tableId, slotId, date, guests, name, phone, email, note, cart, verification, paymentMethod, couponCode, loyaltyPoints } = body;
 
     const normalizedPhone = normalizeBdPhone(String(phone || ''));
     const normalizedEmail = typeof email === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ? email.trim().toLowerCase().slice(0, 200) : null;
@@ -111,22 +114,29 @@ export async function POST(request: NextRequest) {
       );
       const bookingRow = bRes.rows[0];
 
-      const cartItems = Array.isArray(cart) ? cart : [];
-      let totalBdt = 0;
       const validItems: Array<{menuItemId:number;quantity:number;unitPriceBdt:number;options:unknown;name:string;nameBn:string|null}> = [];
-      for (const c of cartItems) {
+      for (const c of (Array.isArray(cart) ? cart : [])) {
         const menuItemId = Number(c.menuItemId);
         const qty = Math.max(1, Math.min(20, Number(c.quantity || 1)));
         if (!menuItemId) continue;
         const mRes = await client.query(`SELECT id, name, "nameBn", "priceBdt", available FROM "MenuItem" WHERE id=$1`, [menuItemId]);
         if (!mRes.rowCount || !mRes.rows[0].available) continue;
         const mi = mRes.rows[0];
-        totalBdt += Number(mi.priceBdt) * qty;
-        validItems.push({ menuItemId: mi.id, quantity: qty, unitPriceBdt: Number(mi.priceBdt), options: c.selectedOptions || null, name: mi.name, nameBn: mi.nameBn });
+        validItems.push({ menuItemId: Number(mi.id), quantity: qty, unitPriceBdt: Number(mi.priceBdt), options: c.selectedOptions || null, name: mi.name, nameBn: mi.nameBn });
       }
 
+      const subtotalBdt = subtotalOf(validItems);
+      const coupon = await calculateCouponDiscount(client, couponCode, subtotalBdt);
+      const loyaltyUsed = await redeemPoints(client, userId, Number(loyaltyPoints || 0), Math.max(0, subtotalBdt - coupon.discountBdt));
+      const discountBdt = coupon.discountBdt + loyaltyUsed;
+      const orderTotalBdt = Math.max(0, subtotalBdt - discountBdt);
+
       if (validItems.length > 0) {
-        const oRes = await client.query(`INSERT INTO "Order" ("bookingId","totalBdt","createdAt","updatedAt") VALUES ($1,$2,NOW(),NOW()) RETURNING id`, [bookingRow.id, totalBdt]);
+        const oRes = await client.query(
+          `INSERT INTO "Order" ("token","kind","status","bookingId","tableId","guests","customerName","customerPhone","customerEmail","paymentMethod","couponCode","subtotalBdt","discountBdt","totalBdt","loyaltySpent","createdAt","updatedAt")
+           VALUES ($1,'BOOKING','NEW',$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,NOW(),NOW()) RETURNING id`,
+          [bookingRow.token, bookingRow.id, bookingRow.tableId, guestsN, cleanName, normalizedPhone, normalizedEmail, online ? 'ONLINE' : 'PAY_AT_SHOP', coupon.code, subtotalBdt, discountBdt, orderTotalBdt, loyaltyUsed]
+        );
         const orderId = oRes.rows[0].id;
         for (const it of validItems) {
           await client.query(
@@ -134,31 +144,48 @@ export async function POST(request: NextRequest) {
             [orderId, it.menuItemId, it.quantity, it.unitPriceBdt, it.options ? JSON.stringify(it.options) : null]
           );
         }
+        await consumeCoupon(client, coupon);
         if (!online) await client.query(
-          `INSERT INTO "Payment" ("bookingId","gateway","method","amountBdt","status","createdAt","updatedAt") VALUES ($1,'NONE','PAY_AT_SHOP',$2,'UNPAID',NOW(),NOW())`,
-          [bookingRow.id, totalBdt]
+          `INSERT INTO "Payment" ("bookingId","orderId","gateway","method","amountBdt","status","createdAt","updatedAt") VALUES ($1,$2,'NONE','PAY_AT_SHOP',$3,'UNPAID',NOW(),NOW())`,
+          [bookingRow.id, orderId, orderTotalBdt]
         );
       }
 
-      return { booking: bookingRow, table, slot, user: { name: cleanName, phone: normalizedPhone }, totalBdt, items: validItems };
+      return { booking: bookingRow, table, slot, userId, user: { name: cleanName, phone: normalizedPhone }, totalBdt: orderTotalBdt, subtotalBdt, discountBdt, couponCode: coupon.code, loyaltyUsed, items: validItems };
     });
 
     let paymentUrl: string | null = null;
     let paymentAmountBdt = 0;
-    if (online) {
+    const zeroOnline = online && booking.items.length > 0 && booking.totalBdt <= 0;
+    if (zeroOnline) {
+      // Coupons/points covered the whole pre-order; confirm without calling the gateway.
+      await withTx(async (c) => {
+        await c.query(`UPDATE "Booking" SET status='CONFIRMED', "holdExpiresAt"=NULL, "updatedAt"=NOW() WHERE id=$1`, [booking.booking.id]);
+        await c.query(
+          `INSERT INTO "Payment" ("bookingId","gateway","method","amountBdt","status","createdAt","updatedAt")
+           VALUES ($1,'NONE','PAY_AT_SHOP',0,'PAID',NOW(),NOW())`,
+          [booking.booking.id]
+        );
+      });
+    } else if (online) {
       paymentAmountBdt = booking.totalBdt > 0 ? booking.totalBdt : await depositBdtAsync();
       try {
         paymentUrl = await startOnlinePayment(booking.booking.id, paymentAmountBdt, { name: booking.user.name, phone: booking.user.phone });
       } catch (gwErr) {
         console.error('Could not start online payment', gwErr);
-        await withTx(async (c) => { await c.query(`UPDATE "Booking" SET status='CANCELLED', "updatedAt"=NOW() WHERE id=$1`, [booking.booking.id]); });
+        await withTx(async (c) => {
+          await c.query(`UPDATE "Booking" SET status='CANCELLED', "updatedAt"=NOW() WHERE id=$1`, [booking.booking.id]);
+          if (booking.loyaltyUsed) await refundPoints(c, booking.userId, Number(booking.loyaltyUsed));
+          if (booking.couponCode) await c.query(`UPDATE "Coupon" SET "usedCount"=GREATEST(0,"usedCount"-1), "updatedAt"=NOW() WHERE UPPER(code)=UPPER($1)`, [booking.couponCode]);
+        });
         emitBookingUpdate({ type: 'booking.updated', date: bookingDate, slotId: slotIdN, tableId: tableIdN, status: 'CANCELLED', bookingId: booking.booking.id, token: booking.booking.token });
         return NextResponse.json({ error: 'The payment gateway is not reachable right now. Please try again or choose Pay at shop.' }, { status: 502 });
       }
     }
 
-    emitBookingUpdate({ type: 'booking.updated', date: String(date).slice(0,10), slotId: Number(slotId), tableId: Number(tableId), status: online ? 'HELD' : 'CONFIRMED', bookingId: booking.booking.id, token: booking.booking.token });
-    if (!online) {
+    const finalStatus = online && !zeroOnline ? 'HELD' : 'CONFIRMED';
+    emitBookingUpdate({ type: 'booking.updated', date: String(date).slice(0,10), slotId: Number(slotId), tableId: Number(tableId), status: finalStatus, bookingId: booking.booking.id, token: booking.booking.token });
+    if (!online || zeroOnline) {
       sendBookingConfirmation(Number(booking.booking.id)).catch((e) => console.error('Confirmation SMS after booking failed', e));
     }
     const qrDataUrl = await QRCode.toDataURL(booking.booking.qrPayload || booking.booking.token, { width: 320, margin: 1 });
@@ -173,6 +200,9 @@ export async function POST(request: NextRequest) {
         customerName: booking.user.name,
         customerPhone: maskPhone(booking.user.phone),
         totalBdt: booking.totalBdt,
+        subtotalBdt: booking.subtotalBdt,
+        discountBdt: booking.discountBdt,
+        couponCode: booking.couponCode,
         items: booking.items,
         qrDataUrl,
         paymentUrl,

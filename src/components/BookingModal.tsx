@@ -25,16 +25,23 @@ export default function BookingModal({ open, onClose, lang, cart, selectedTable,
   const [error, setError] = useState('');
   const [payMethod, setPayMethod] = useState<PayMethod>('SHOP');
   const [gateway, setGateway] = useState<{ online: boolean; depositBdt: number }>({ online: false, depositBdt: 100 });
+  const [couponCode, setCouponCode] = useState('');
+  const [couponDiscount, setCouponDiscount] = useState(0);
+  const [points, setPoints] = useState(0);
+  const [usePoints, setUsePoints] = useState(0);
 
   useEffect(() => {
     if (!open) return;
     let active = true;
     fetch('/api/payments/config').then((r) => r.json()).then((d) => { if (active) setGateway({ online: !!d.online, depositBdt: Number(d.depositBdt) || 100 }); }).catch(() => {});
+    fetch('/api/customer/me').then((r) => r.ok ? r.json() : null).then((d) => { if (active && d?.user) setPoints(Number(d.user.loyaltyPoints) || 0); }).catch(() => {});
     return () => { active = false; };
   }, [open]);
 
   if (!open) return null;
-  const total = cart.reduce((s, c) => s + c.priceBdt * c.quantity, 0);
+  const subtotal = cart.reduce((s, c) => s + c.priceBdt * c.quantity, 0);
+  const loyaltyUsed = Math.min(Math.max(0, Math.floor(usePoints)), points, Math.floor(subtotal * 0.2));
+  const total = Math.max(0, subtotal - couponDiscount - loyaltyUsed);
   const onlineAmount = total > 0 ? total : gateway.depositBdt;
   const L = (en: string, bn: string) => lang === 'en' ? en : bn;
   const method: PayMethod = gateway.online ? payMethod : 'SHOP';
@@ -59,6 +66,16 @@ export default function BookingModal({ open, onClose, lang, cart, selectedTable,
     } catch (e: unknown) { setError(e instanceof Error ? e.message : 'Invalid OTP'); } finally { setBusy(''); }
   };
 
+  const applyCoupon = async () => {
+    setError('');
+    try {
+      const res = await fetch('/api/coupons/validate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: couponCode, subtotalBdt: subtotal }) });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Invalid coupon');
+      setCouponDiscount(Number(data.discountBdt) || 0);
+    } catch (e: unknown) { setCouponDiscount(0); setError(e instanceof Error ? e.message : 'Invalid coupon'); }
+  };
+
   const confirm = async () => {
     setError(''); setBusy('book');
     try {
@@ -68,6 +85,8 @@ export default function BookingModal({ open, onClose, lang, cart, selectedTable,
         paymentMethod: method,
         cart: cart.map(c => ({ menuItemId: c.menuItemId, quantity: c.quantity, selectedOptions: c.selectedOptions })),
         verification,
+        couponCode,
+        loyaltyPoints: loyaltyUsed,
       })});
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Booking failed');
@@ -109,6 +128,20 @@ export default function BookingModal({ open, onClose, lang, cart, selectedTable,
           )}
           <textarea value={note} onChange={e=>setNote(e.target.value)} placeholder={L('Special note (optional)','বিশেষ নোট (ঐচ্ছিক)')} className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm" rows={2} />
 
+          <div className="space-y-2 rounded-2xl border border-border bg-background p-4">
+            <p className="text-xs font-bold uppercase tracking-wider text-muted">{L('Savings','সাশ্রয়')}</p>
+            <div className="flex gap-2">
+              <input value={couponCode} onChange={(e)=>{setCouponCode(e.target.value.toUpperCase()); setCouponDiscount(0);}} placeholder={L('Coupon code','কুপন কোড')} className="flex-1 rounded-xl border border-border bg-surface px-4 py-2.5 text-sm" />
+              <button type="button" onClick={applyCoupon} disabled={!couponCode || !subtotal} className="rounded-xl border border-border px-4 text-xs font-bold disabled:opacity-50">{L('Apply','প্রয়োগ')}</button>
+            </div>
+            {couponDiscount > 0 && <p className="text-xs font-semibold text-emerald-700">{L('Coupon discount','কুপন ছাড়')}: BDT {couponDiscount}</p>}
+            {points > 0 && (
+              <label className="block text-xs font-bold text-muted">{L(`Use loyalty points (you have ${points})`, `লয়্যালটি পয়েন্ট ব্যবহার করুন (আপনার আছে ${points})`)}
+                <input type="number" min={0} max={Math.min(points, Math.floor(subtotal * 0.2))} value={usePoints} onChange={(e)=>setUsePoints(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-border bg-surface px-4 py-2.5 text-sm" />
+              </label>
+            )}
+          </div>
+
           <div>
             <p className="mb-2 text-xs font-bold uppercase tracking-wider text-muted">{L('Payment','পেমেন্ট')}</p>
             <div className="flex flex-col gap-2 sm:flex-row">
@@ -133,6 +166,8 @@ export default function BookingModal({ open, onClose, lang, cart, selectedTable,
 
           <div className="rounded-2xl bg-background border border-border-light p-4 text-sm">
             <div className="flex justify-between"><span className="text-muted">{L('Items','আইটেম')}</span><span>{cart.reduce((s,c)=>s+c.quantity,0)}</span></div>
+            <div className="flex justify-between mt-1"><span className="text-muted">{L('Subtotal','সাবটোটাল')}</span><span className="font-bold text-primary-dark">BDT {subtotal}</span></div>
+            {(couponDiscount > 0 || loyaltyUsed > 0) && <div className="flex justify-between mt-1 text-emerald-700"><span>{L('Discounts','ছাড়')}</span><span>- BDT {couponDiscount + loyaltyUsed}</span></div>}
             <div className="flex justify-between mt-1"><span className="text-muted">{L('Pre-order total','প্রি-অর্ডার মোট')}</span><span className="font-bold text-primary-dark">BDT {total}</span></div>
             <div className="flex justify-between mt-1"><span className="text-muted">{L('Pay now','এখন পরিশোধ')}</span><span className="font-bold text-primary-dark">{method === 'ONLINE' ? `BDT ${onlineAmount}` : L('Nothing (pay at shop)','কিছু নয় (শপে পরিশোধ)')}</span></div>
           </div>

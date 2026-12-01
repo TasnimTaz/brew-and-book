@@ -10,7 +10,7 @@ export const depositBdt = () => {
 export const depositBdtAsync = async () => getDepositBdt();
 const host = () => (process.env.SSLCOMMERZ_IS_LIVE === 'true' ? 'https://securepay.sslcommerz.com' : 'https://sandbox.sslcommerz.com');
 
-export async function createSession(i: { tranId: string; amountBdt: number; name: string; phone: string; token: string }): Promise<string> {
+export async function createSession(i: { tranId: string; amountBdt: number; name: string; phone: string; token: string; productName?: string; email?: string | null }): Promise<string> {
   const base = appUrl();
   const body = new URLSearchParams({
     store_id: process.env.SSLCOMMERZ_STORE_ID || '',
@@ -23,11 +23,11 @@ export async function createSession(i: { tranId: string; amountBdt: number; name
     cancel_url: `${base}/api/payments/sslcommerz/cancel`,
     ipn_url: `${base}/api/payments/sslcommerz/ipn`,
     shipping_method: 'NO',
-    product_name: `Table booking ${i.token}`,
+    product_name: i.productName || `Table booking ${i.token}`,
     product_category: 'Restaurant',
     product_profile: 'general',
     cus_name: i.name,
-    cus_email: 'customer@brewbook.local',
+    cus_email: i.email || 'customer@brewbook.local',
     cus_add1: 'Dhaka',
     cus_city: 'Dhaka',
     cus_country: 'Bangladesh',

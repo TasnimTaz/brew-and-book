@@ -11,7 +11,8 @@ export default function Navbar({ lang, onToggleLang, cartCount, cartTotal, onOpe
     { href: '/', t: en ? 'Home' : 'হোম' },
     { href: '/#menu', t: en ? 'Menu' : 'মেনু' },
     { href: '/book', t: en ? 'Book a Table' : 'টেবিল বুক' },
-    { href: '/#how', t: en ? 'How it works' : 'কীভাবে কাজ করে' },
+    { href: '/order', t: en ? 'Order Now' : 'অর্ডার করুন' },
+    { href: '/account', t: en ? 'Account' : 'অ্যাকাউন্ট' },
   ];
   const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
     if (typeof window === 'undefined') return;

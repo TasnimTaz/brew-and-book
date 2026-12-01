@@ -36,16 +36,35 @@ enum PaymentMethod {
   DEPOSIT
 }
 
+enum OrderKind {
+  BOOKING
+  WALKIN
+}
+
+enum OrderStatus {
+  NEW
+  PREPARING
+  READY
+  SERVED
+  CANCELLED
+}
+
+enum CouponType {
+  PERCENT
+  FIXED
+}
+
 model User {
-  id        Int      @id @default(autoincrement())
-  name      String
-  phone     String   @unique
-  email     String?
-  role      Role     @default(CUSTOMER)
-  bookings  Booking[]
-  otpCodes  OtpCode[]
-  createdAt DateTime @default(now()) @onCreate(now())
-  updatedAt temporal.UpdatedAt
+  id            Int      @id @default(autoincrement())
+  name          String
+  phone         String   @unique
+  email         String?
+  role          Role     @default(CUSTOMER)
+  loyaltyPoints Int      @default(0)
+  bookings      Booking[]
+  otpCodes      OtpCode[]
+  createdAt     DateTime @default(now()) @onCreate(now())
+  updatedAt     temporal.UpdatedAt
 }
 
 model Table {
@@ -61,6 +80,7 @@ model Table {
   photoUrl  String?
   active    Boolean   @default(true)
   bookings  Booking[]
+  orders    Order[]
   createdAt DateTime  @default(now()) @onCreate(now())
   updatedAt temporal.UpdatedAt
 }
@@ -134,13 +154,33 @@ model MenuItem {
 }
 
 model Order {
-  id         Int         @id @default(autoincrement())
-  booking    Booking     @relation(fields: [bookingId], references: [id])
-  bookingId  Int
-  totalBdt   Int
-  items      OrderItem[]
-  createdAt  DateTime    @default(now()) @onCreate(now())
-  updatedAt  temporal.UpdatedAt
+  id             Int           @id @default(autoincrement())
+  token          String        @unique
+  kind           OrderKind     @default(BOOKING)
+  status         OrderStatus   @default(NEW)
+  booking        Booking?      @relation(fields: [bookingId], references: [id])
+  bookingId      Int?
+  table          Table?        @relation(fields: [tableId], references: [id])
+  tableId        Int?
+  guests         Int           @default(1)
+  customerName   String?
+  customerPhone  String?
+  customerEmail  String?
+  note           String?
+  paymentMethod  PaymentMethod @default(PAY_AT_SHOP)
+  couponCode     String?
+  subtotalBdt    Int           @default(0)
+  discountBdt    Int           @default(0)
+  totalBdt       Int
+  loyaltySpent   Int           @default(0)
+  loyaltyEarned  Int           @default(0)
+  items          OrderItem[]
+  payments       Payment[]
+  createdAt      DateTime      @default(now()) @onCreate(now())
+  updatedAt      temporal.UpdatedAt
+
+  @@index([customerPhone])
+  @@index([kind, status])
 }
 
 model OrderItem {
@@ -158,8 +198,10 @@ model OrderItem {
 
 model Payment {
   id             Int           @id @default(autoincrement())
-  booking        Booking       @relation(fields: [bookingId], references: [id])
-  bookingId      Int
+  booking        Booking?      @relation(fields: [bookingId], references: [id])
+  bookingId      Int?
+  order          Order?        @relation(fields: [orderId], references: [id])
+  orderId        Int?
   gateway        String
   method         PaymentMethod @default(ONLINE)
   amountBdt      Int
@@ -170,7 +212,22 @@ model Payment {
   updatedAt      temporal.UpdatedAt
 
   @@index([bookingId])
+  @@index([orderId])
   @@index([gatewayTxnId])
+}
+
+model Coupon {
+  id           Int        @id @default(autoincrement())
+  code         String     @unique
+  type         CouponType @default(FIXED)
+  value        Int
+  minSpendBdt  Int        @default(0)
+  maxUses      Int?
+  usedCount    Int        @default(0)
+  expiresAt    DateTime?
+  active       Boolean    @default(true)
+  createdAt    DateTime   @default(now()) @onCreate(now())
+  updatedAt    temporal.UpdatedAt
 }
 
 model OtpCode {
