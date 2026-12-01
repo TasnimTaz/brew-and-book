@@ -7,7 +7,7 @@ type Row = {
   id: number; token: string; kind: string; status: string; paymentMethod: string; paymentStatus: string;
   tableCode: string | null; guests: number; customerName: string | null; customerPhone: string | null;
   totalBdt: number; discountBdt: number; couponCode: string | null; createdAt: string;
-  loyaltySpent: number; loyaltyEarned: number;
+  loyaltySpent: number; loyaltyEarned: number; customerHiddenAt?: string | null;
 };
 
 const BADGE: Record<string, string> = {
@@ -78,6 +78,7 @@ export default function AdminOrders({ adminFetch }: Props) {
                 <div><p className="font-mono text-xs font-bold text-primary-dark">{r.token}</p><p className="text-xs text-muted">{r.createdAt} · {r.kind} · {r.tableCode || 'No table'}</p></div>
                 <div className="flex gap-1.5">{badge(r.status)}{badge(r.paymentStatus)}</div>
               </div>
+              {r.customerHiddenAt && <p className="mt-1 text-[10px] font-bold uppercase tracking-wide text-violet-700" title="The customer removed this from their profile; the record is still kept here.">Hidden by customer</p>}
               <p className="mt-2 text-sm">{r.customerName || 'Guest'}{r.customerPhone ? ` · ${r.customerPhone}` : ''} · {r.guests} guest(s)</p>
               <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
                 <span className="font-bold text-primary-dark">BDT {r.totalBdt}</span>

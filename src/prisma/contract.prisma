@@ -116,6 +116,7 @@ model Booking {
   qrPayload          String?
   confirmationSentAt DateTime?
   reminderSentAt     DateTime?
+  customerHiddenAt   DateTime?
   orders             Order[]
   payments           Payment[]
   createdAt          DateTime      @default(now()) @onCreate(now())
@@ -174,6 +175,7 @@ model Order {
   totalBdt       Int
   loyaltySpent   Int           @default(0)
   loyaltyEarned  Int           @default(0)
+  customerHiddenAt DateTime?
   items          OrderItem[]
   payments       Payment[]
   createdAt      DateTime      @default(now()) @onCreate(now())

@@ -12,7 +12,8 @@ export async function GET(request: NextRequest) {
                 t.code AS "tableCode", s.label AS "slotLabel",
                 COALESCE((SELECT SUM(oi.quantity * oi."unitPriceBdt") FROM "Order" o JOIN "OrderItem" oi ON oi."orderId"=o.id WHERE o."bookingId"=b.id),0)::int AS "totalBdt"
          FROM "Booking" b JOIN "Table" t ON t.id=b."tableId" JOIN "TimeSlot" s ON s.id=b."slotId"
-         WHERE b."userId"=$1 ORDER BY b.date DESC, b.id DESC LIMIT 100`,
+         WHERE b."userId"=$1 AND b."customerHiddenAt" IS NULL
+         ORDER BY b.date DESC, b.id DESC LIMIT 100`,
         [auth.session.userId]
       ),
       pool.query(
@@ -21,7 +22,8 @@ export async function GET(request: NextRequest) {
                 t.code AS "tableCode", o.guests,
                 COALESCE((SELECT p.status FROM "Payment" p WHERE p."orderId"=o.id ORDER BY p.id DESC LIMIT 1),'NONE') AS "paymentStatus"
          FROM "Order" o LEFT JOIN "Table" t ON t.id=o."tableId"
-         WHERE o."customerPhone"=$1 OR o."bookingId" IN (SELECT id FROM "Booking" WHERE "userId"=$2)
+         WHERE (o."customerPhone"=$1 OR o."bookingId" IN (SELECT id FROM "Booking" WHERE "userId"=$2))
+           AND o."customerHiddenAt" IS NULL
          ORDER BY o."createdAt" DESC, o.id DESC LIMIT 100`,
         [auth.session.phone, auth.session.userId]
       ),
@@ -30,5 +32,48 @@ export async function GET(request: NextRequest) {
   } catch (e) {
     console.error('GET /api/customer/history failed', e);
     return NextResponse.json({ error: 'Failed to load history' }, { status: 500 });
+  }
+}
+
+/**
+ * Soft-removes a history item from the customer's account.
+ * The row stays in the database so admin, payments, and refunds keep the full trail.
+ * Admin can still hard-delete it from the staff console.
+ */
+export async function DELETE(request: NextRequest) {
+  const auth = requireCustomer(request);
+  if ('denied' in auth) return auth.denied;
+  try {
+    const { searchParams } = new URL(request.url);
+    const kind = searchParams.get('kind');
+    const token = searchParams.get('token');
+    if (!token || (kind !== 'booking' && kind !== 'order')) {
+      return NextResponse.json({ error: 'Invalid history item' }, { status: 400 });
+    }
+
+    if (kind === 'booking') {
+      const r = await pool.query(
+        `UPDATE "Booking" SET "customerHiddenAt"=NOW(), "updatedAt"=NOW()
+         WHERE token=$1 AND "userId"=$2 AND "customerHiddenAt" IS NULL
+         RETURNING id`,
+        [token, auth.session.userId]
+      );
+      if (!r.rowCount) return NextResponse.json({ error: 'History item not found' }, { status: 404 });
+    } else {
+      const r = await pool.query(
+        `UPDATE "Order" SET "customerHiddenAt"=NOW(), "updatedAt"=NOW()
+         WHERE token=$1
+           AND ("customerPhone"=$2 OR "bookingId" IN (SELECT id FROM "Booking" WHERE "userId"=$3))
+           AND "customerHiddenAt" IS NULL
+         RETURNING id`,
+        [token, auth.session.phone, auth.session.userId]
+      );
+      if (!r.rowCount) return NextResponse.json({ error: 'History item not found' }, { status: 404 });
+    }
+
+    return NextResponse.json({ ok: true, hidden: true });
+  } catch (e) {
+    console.error('DELETE /api/customer/history failed', e);
+    return NextResponse.json({ error: 'Failed to remove history item' }, { status: 500 });
   }
 }

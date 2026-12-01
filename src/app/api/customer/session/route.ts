@@ -12,7 +12,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Phone verification required' }, { status: 401 });
     }
 
-    const name = String(body?.name || '').trim().slice(0, 120) || 'Customer';
+    const rawName = String(body?.name || '').trim().slice(0, 120);
+    const name = rawName || 'Customer';
     const email = typeof body?.email === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email.trim())
       ? body.email.trim().toLowerCase().slice(0, 200)
       : null;
@@ -20,9 +21,12 @@ export async function POST(request: NextRequest) {
     const r = await pool.query(
       `INSERT INTO "User" ("name","phone","email","role","loyaltyPoints","createdAt","updatedAt")
        VALUES ($1,$2,$3,'CUSTOMER',0,NOW(),NOW())
-       ON CONFLICT ("phone") DO UPDATE SET "name"=EXCLUDED."name", "email"=COALESCE(EXCLUDED."email","User"."email"), "updatedAt"=NOW()
+       ON CONFLICT ("phone") DO UPDATE SET
+         "name"=CASE WHEN $4::text = '' THEN "User"."name" ELSE EXCLUDED."name" END,
+         "email"=COALESCE(EXCLUDED."email","User"."email"),
+         "updatedAt"=NOW()
        RETURNING id, name, phone, email, "loyaltyPoints"`,
-      [name, phone, email]
+      [name, phone, email, rawName]
     );
     const user = r.rows[0];
     const token = createCustomerSession(Number(user.id), phone);

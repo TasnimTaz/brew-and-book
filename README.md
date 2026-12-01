@@ -68,7 +68,8 @@ Before launch:
 ### Customer account
 
 - `/account` with phone OTP sign-in.
-- Booking and order history.
+- Booking and order history with a professional profile summary.
+- Remove an item from your own history (soft hide). The record stays in the database for staff, refunds, and accounting, and admins see a “Hidden by customer” marker.
 - Loyalty point balance.
 - Signed customer session cookie.
 
@@ -86,6 +87,7 @@ Before launch:
 
 - Signed admin session with protected admin APIs.
 - Booking management: check-in/complete, no-show, cancel, delete, search, and a “needs refund” filter.
+- Bookings or orders hidden by a customer remain visible to staff with a “Hidden by customer” marker.
 - Live Orders: update kitchen status for booking pre-orders and walk-in orders.
 - Coupons & Loyalty management.
 - Deposit amount setting.
@@ -465,7 +467,7 @@ A locally running server is not the same as completed browser QA. The current ve
 
 - Walk-in order with SSLCommerz sandbox payment.
 - Admin Live Orders: `NEW → PREPARING → READY → SERVED`.
-- Customer OTP login and history on `/account`.
+- Customer OTP login, history, and “Remove from history” on `/account`.
 - Coupon + loyalty combined checkout.
 - Full confirmation/reminder notification flow in a browser session.
 - Mobile layout for booking, cart, and walk-in ordering.
@@ -514,7 +516,7 @@ Before deploying to a real server:
 - [ ] Coupon + loyalty checkout.
 - [ ] Cancel booking and verify order/coupon/points rollback.
 - [ ] Expired hold cleanup via the job endpoint.
-- [ ] Customer OTP login and history on `/account`.
+- [ ] Customer OTP login, history, and “Remove from history” on `/account`.
 - [ ] Confirmation and reminder SMS/email.
 - [ ] Mobile layout for booking, cart, and walk-in ordering.
 
@@ -530,7 +532,7 @@ Before deploying to a real server:
 - Cancellation/rescheduling trusts the booking token plus matching phone number.
 - `contract.prisma` enum types and SQL text columns have minor schema drift. It does not cause a runtime failure today, but should be cleaned up in a future migration.
 - The booking unique indexes are not declared in the Prisma contract and must be applied with `npm run db:indexes`.
-- The project currently runs against the local Docker database; no production deployment database has been configured yet.
+- The project currently runs against the `DATABASE_URL` in `.env`. Point it at a local PostgreSQL for isolated development; never run the destructive seed against the production Neon database.
 
 ---
 

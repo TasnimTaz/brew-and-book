@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'18692e6c71099c193802e69fc384624e40cc656b0359dc25b1f7b1afa83ce242'>;
+  StorageHashBase<'5cb50b6090a4d41e8b76d900429276abc5c9d8912f031913c721b46722201b29'>;
 export type ExecutionHash =
   ExecutionHashBase<'b867b1801d3e22ba8c66b49988b3700b1793e45dfc6a21fe52147f463e381c68'>;
 export type ProfileHash =
@@ -396,6 +396,7 @@ export namespace Models {
   export type public_Booking = {
     confirmationSentAt: FieldOutputTypes['public']['Booking']['confirmationSentAt'];
     createdAt: FieldOutputTypes['public']['Booking']['createdAt'];
+    customerHiddenAt: FieldOutputTypes['public']['Booking']['customerHiddenAt'];
     date: FieldOutputTypes['public']['Booking']['date'];
     guests: FieldOutputTypes['public']['Booking']['guests'];
     holdExpiresAt: FieldOutputTypes['public']['Booking']['holdExpiresAt'];
@@ -464,6 +465,7 @@ export namespace Models {
     couponCode: FieldOutputTypes['public']['Order']['couponCode'];
     createdAt: FieldOutputTypes['public']['Order']['createdAt'];
     customerEmail: FieldOutputTypes['public']['Order']['customerEmail'];
+    customerHiddenAt: FieldOutputTypes['public']['Order']['customerHiddenAt'];
     customerName: FieldOutputTypes['public']['Order']['customerName'];
     customerPhone: FieldOutputTypes['public']['Order']['customerPhone'];
     discountBdt: FieldOutputTypes['public']['Order']['discountBdt'];
@@ -619,6 +621,13 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/timestamptz-date@1';
                   readonly nullable: false;
                   readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly customerHiddenAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
                   readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
                 };
@@ -1090,6 +1099,13 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly customerHiddenAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
                 };
                 readonly customerName: {
@@ -1932,6 +1948,14 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                 };
               };
+              readonly customerHiddenAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
               readonly date: {
                 readonly nullable: false;
                 readonly type: {
@@ -2068,6 +2092,7 @@ type ContractBase = Omit<
               readonly fields: {
                 readonly confirmationSentAt: { readonly column: 'confirmationSentAt' };
                 readonly createdAt: { readonly column: 'createdAt' };
+                readonly customerHiddenAt: { readonly column: 'customerHiddenAt' };
                 readonly date: { readonly column: 'date' };
                 readonly guests: { readonly column: 'guests' };
                 readonly holdExpiresAt: { readonly column: 'holdExpiresAt' };
@@ -2355,6 +2380,14 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly customerHiddenAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
               readonly customerName: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -2480,6 +2513,7 @@ type ContractBase = Omit<
                 readonly couponCode: { readonly column: 'couponCode' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly customerEmail: { readonly column: 'customerEmail' };
+                readonly customerHiddenAt: { readonly column: 'customerHiddenAt' };
                 readonly customerName: { readonly column: 'customerName' };
                 readonly customerPhone: { readonly column: 'customerPhone' };
                 readonly discountBdt: { readonly column: 'discountBdt' };

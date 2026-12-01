@@ -6,7 +6,7 @@ type Payment = { id: number; status: string; method: string; gateway: string; am
 type Row = {
   id: number; token: string; serial: number; status: string; date: string; guests: number; note?: string | null;
   tableCode: string; slotLabel: string; slotStart: string; customerName: string; customerPhone: string;
-  orderTotalBdt: number; needsRefund: boolean; payments: Payment[];
+  orderTotalBdt: number; needsRefund: boolean; payments: Payment[]; customerHiddenAt?: string | null;
 };
 type Props = { adminFetch: (url: string, init?: RequestInit) => Promise<Response> };
 type View = 'day' | 'all' | 'refund';
@@ -180,6 +180,7 @@ export default function AdminBookings({ adminFetch }: Props) {
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge text={r.status} />
                   {online ? <Badge text={online.status} /> : <Badge text="UNPAID" />}
+                  {r.customerHiddenAt && <span title="The customer removed this from their profile; the record is still kept here." className="rounded-full border border-violet-200 bg-violet-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-violet-700">Hidden by customer</span>}
                   {(online || r.orderTotalBdt > 0) && <span className="text-xs font-semibold text-primary-dark">BDT {online ? online.amountBdt : r.orderTotalBdt}</span>}
                 </div>
               </div>

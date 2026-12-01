@@ -12,6 +12,7 @@ export async function GET(request: NextRequest) {
     const r = await pool.query(
       `SELECT o.id, o.token, o.kind, o.status, o."paymentMethod", o.guests, o."customerName", o."customerPhone",
               o."totalBdt", o."discountBdt", o."couponCode", o."loyaltySpent", o."loyaltyEarned",
+              o."customerHiddenAt" AS "customerHiddenAt",
               to_char(o."createdAt",'YYYY-MM-DD HH24:MI') AS "createdAt",
               t.code AS "tableCode",
               COALESCE((SELECT p.status FROM "Payment" p WHERE p."orderId"=o.id OR p."bookingId"=o."bookingId" ORDER BY p.id DESC LIMIT 1),'NONE') AS "paymentStatus"
