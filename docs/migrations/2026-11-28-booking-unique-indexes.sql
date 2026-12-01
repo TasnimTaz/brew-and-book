@@ -1,4 +1,4 @@
-﻿-- Booking uniqueness guardrails
+-- Booking uniqueness guardrails
 -- Run duplicate checks before creating indexes.
 
 -- 1) Duplicate active slot bookings (should return 0 rows)
