@@ -2,9 +2,28 @@
 
 Coffee shop booking and table-side ordering MVP for Bangladesh.
 
-**Status:** Day 1–5 MVP complete. Local database, lint, production build, runtime smoke, and backend/payment regression checks are passing.
+**Project Status:** Feature-complete MVP; currently running locally.
 
-**Last updated:** 2026-12-01
+**Development Environment:** Next.js custom server, Socket.IO, and PostgreSQL via Docker (host port `5433`).
+
+**Production Status:** Not yet deployed. Production database, hosting, SSLCommerz live configuration, SMS IP whitelist, cron jobs, and final browser QA are pending.
+
+**Last Updated:** 2026-12-01
+
+---
+
+## Production readiness
+
+This repository is **not production-deployed**. The app currently runs locally against Docker PostgreSQL. Before launch:
+
+- Create the production database and apply the migrations.
+- Set all production environment variables and a public HTTPS `NEXT_PUBLIC_APP_URL`.
+- Configure SSLCommerz live/sandbox credentials and public callback/IPN URLs.
+- Whitelist the deployment server IP with the SMS provider.
+- Schedule `release-holds` and `send-reminders`.
+- Replace in-memory OTP rate limiting and local uploads with durable services.
+- Rotate any secrets shared during development.
+- Complete the manual browser QA checklist below.
 
 ---
 
@@ -79,7 +98,8 @@ Coffee shop booking and table-side ordering MVP for Bangladesh.
 - **Next.js 16.4.6** App Router + TypeScript
 - **React 19**
 - **Tailwind CSS 4**
-- **Prisma 8 contract-based ORM** with `pg`
+- **Prisma ORM 8 RC** (`@prisma/orm-postgres` 8.0.0-rc.25) with `pg`
+- **Prisma Client** 7.10.1
 - **PostgreSQL 16** (Docker host port `5433`)
 - **Socket.IO** with a custom Next.js server (`server.cjs`)
 - **SSLCommerz** for online payments
@@ -230,6 +250,20 @@ The booking unique indexes migration must be applied before relying on double-bo
 | `npm run db:seed` | Seed menu, tables, and time slots. |
 | `npm run dev:next` | Plain Next.js dev server. Does not include Socket.IO; not recommended for this project. |
 
+> **Windows note:** `npm run start` uses a POSIX-style `NODE_ENV=production` prefix. If it fails in PowerShell or CMD, start the production server directly:
+
+```powershell
+# PowerShell
+$env:NODE_ENV="production"; node server.cjs
+```
+
+```cmd
+:: CMD
+set NODE_ENV=production && node server.cjs
+```
+
+For a permanent cross-platform setup, add `cross-env` to the `start` script.
+
 ---
 
 ## Main pages and APIs
@@ -289,7 +323,9 @@ Recommended schedules:
 
 ## QA and verification
 
-The current MVP has been checked with:
+A locally running server is not the same as completed browser QA. The current verification status is split below.
+
+### Automated and local checks
 
 - `npm run lint` — **0 errors** (8 pre-existing `<img>` warnings).
 - `npm run build` — **pass**.
@@ -297,7 +333,20 @@ The current MVP has been checked with:
 - Backend regression test — admin booking actions, loyalty idempotency, cancellation cascade, expired holds, zero-total bookings, and admin totals.
 - Payment settlement regression test — booking/order payment linking, booking-token redirect, idempotent settlement, and late-payment refund flags.
 - QA test rows are cleaned up after tests.
-- Real OTP SMS, email delivery, and SSLCommerz sandbox payment have been verified separately.
+
+### Manual verification completed
+
+- Booking creation and online payment status were verified with a real booking flow.
+- Real OTP SMS, email delivery, and SSLCommerz sandbox were verified separately.
+
+### Manual browser QA pending
+
+- Walk-in order with SSLCommerz sandbox payment.
+- Admin Live Orders: `NEW → PREPARING → READY → SERVED`.
+- Customer OTP login and history on `/account`.
+- Coupon + loyalty combined checkout.
+- Full confirmation/reminder notification flow in a browser session.
+- Mobile layout for booking, cart, and walk-in ordering.
 
 ### Recent bug fixes
 
@@ -391,6 +440,6 @@ docker-compose.yml         Local PostgreSQL
 
 ## Notes
 
-- This project uses Prisma 8's contract-based flow. Run `npm run contract:emit` after schema changes.
+- This project uses Prisma's contract-based flow (`@prisma/orm-postgres` 8 RC + `@prisma/client` 7.10.1). Run `npm run contract:emit` after schema changes.
 - `.env` is gitignored. Do not commit real database URLs, API keys, SMTP passwords, or session secrets.
-- The MVP plan reference is `../Coffee_Shop_Website_5Day_Plan.pdf`.
+- Internal planning reference: `../Coffee_Shop_Website_5Day_Plan.pdf` (outside this repository; not required to run the app).
