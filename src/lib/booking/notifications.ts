@@ -1,10 +1,7 @@
 import { pool } from '@/lib/db';
 import { sendSms } from '@/lib/sms';
 import { sendEmail, emailEnabled } from '@/lib/email';
-
-function appUrl() {
-  return (process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000').replace(/\/+$/, '');
-}
+import { appUrl } from '@/lib/app-url';
 
 function fmtDate(d: string | Date) {
   return new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Dhaka' });
