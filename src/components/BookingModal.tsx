@@ -15,6 +15,7 @@ type PayMethod = 'SHOP' | 'ONLINE';
 export default function BookingModal({ open, onClose, lang, cart, selectedTable, selectedDate, selectedSlot, onSuccess }: Props) {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
   const [guests, setGuests] = useState(selectedTable?.seats || 2);
   const [note, setNote] = useState('');
   const [otp, setOtp] = useState('');
@@ -22,7 +23,6 @@ export default function BookingModal({ open, onClose, lang, cart, selectedTable,
   const [verification, setVerification] = useState<{phone:string;exp:number;sig:string} | null>(null);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
-  const [devCode, setDevCode] = useState('');
   const [payMethod, setPayMethod] = useState<PayMethod>('SHOP');
   const [gateway, setGateway] = useState<{ online: boolean; depositBdt: number }>({ online: false, depositBdt: 100 });
 
@@ -45,7 +45,7 @@ export default function BookingModal({ open, onClose, lang, cart, selectedTable,
       const res = await fetch('/api/otp/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone }) });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to send OTP');
-      setOtpSent(true); setDevCode(data.devCode || '');
+      setOtpSent(true);
     } catch (e: unknown) { setError(e instanceof Error ? e.message : 'Failed to send OTP'); } finally { setBusy(''); }
   };
 
@@ -64,7 +64,7 @@ export default function BookingModal({ open, onClose, lang, cart, selectedTable,
     try {
       if (!selectedTable || !selectedSlot) throw new Error('Select table and slot');
       const res = await fetch('/api/bookings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
-        tableId: selectedTable.id, slotId: selectedSlot.id, date: selectedDate, guests, name, phone, note,
+        tableId: selectedTable.id, slotId: selectedSlot.id, date: selectedDate, guests, name, phone, email, note,
         paymentMethod: method,
         cart: cart.map(c => ({ menuItemId: c.menuItemId, quantity: c.quantity, selectedOptions: c.selectedOptions })),
         verification,
@@ -96,6 +96,7 @@ export default function BookingModal({ open, onClose, lang, cart, selectedTable,
             <input value={name} onChange={e=>setName(e.target.value)} placeholder={L('Full name','পুরো নাম')} className="rounded-xl border border-border bg-background px-4 py-3 text-sm" />
             <input value={guests} onChange={e=>setGuests(Number(e.target.value))} type="number" min={1} max={selectedTable?.seats||20} placeholder={L('Guests','অতিথি')} className="rounded-xl border border-border bg-background px-4 py-3 text-sm" />
           </div>
+          <input value={email} onChange={e=>setEmail(e.target.value)} type="email" placeholder={L('Email for confirmation (optional)','কনফার্মেশন ইমেইল (ঐচ্ছিক)')} className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm" />
           <div className="flex gap-2">
             <input value={phone} onChange={e=>{setPhone(e.target.value); setVerification(null);}} placeholder={L('Phone (01XXXXXXXXX)','ফোন (01XXXXXXXXX)')} className="flex-1 rounded-xl border border-border bg-background px-4 py-3 text-sm" />
             <button onClick={sendOtp} disabled={busy==='send' || !phone} className="rounded-xl px-4 py-3 text-sm font-semibold bg-primary-dark text-white disabled:opacity-50 cursor-pointer">{busy==='send'?L('Sending...','পাঠানো হচ্ছে...'):L('Send OTP','OTP পাঠান')}</button>
@@ -106,7 +107,6 @@ export default function BookingModal({ open, onClose, lang, cart, selectedTable,
               <button onClick={verifyOtp} disabled={busy==='verify' || otp.length!==6} className="rounded-xl px-4 py-3 text-sm font-semibold border border-border hover:bg-surface-alt disabled:opacity-50 cursor-pointer">{verification?L('Verified','যাচাই হয়েছে'):busy==='verify'?L('Verifying...','যাচাই হচ্ছে...'):L('Verify','যাচাই করুন')}</button>
             </div>
           )}
-          {devCode && <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">Dev OTP: <b>{devCode}</b></p>}
           <textarea value={note} onChange={e=>setNote(e.target.value)} placeholder={L('Special note (optional)','বিশেষ নোট (ঐচ্ছিক)')} className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm" rows={2} />
 
           <div>

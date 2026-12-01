@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'a0144ead06a1acf28afe1f45cf7b004e1961f53fcf77837105431c56223df115'>;
+  StorageHashBase<'4893d656909c890e0e36b20a1eb59ba0908c0fa5388c3038971c2624386222d6'>;
 export type ExecutionHash =
   ExecutionHashBase<'6b79a13574d8742452fa57ab0058c9b5fdf44e60bc20fe68d926722229f1528d'>;
 export type ProfileHash =
@@ -357,6 +357,7 @@ export type StorageColumnInputTypes = ColumnTypesFromStorage<
 
 export namespace Models {
   export type public_Booking = {
+    confirmationSentAt: FieldOutputTypes['public']['Booking']['confirmationSentAt'];
     createdAt: FieldOutputTypes['public']['Booking']['createdAt'];
     date: FieldOutputTypes['public']['Booking']['date'];
     guests: FieldOutputTypes['public']['Booking']['guests'];
@@ -364,6 +365,7 @@ export namespace Models {
     id: FieldOutputTypes['public']['Booking']['id'];
     note: FieldOutputTypes['public']['Booking']['note'];
     qrPayload: FieldOutputTypes['public']['Booking']['qrPayload'];
+    reminderSentAt: FieldOutputTypes['public']['Booking']['reminderSentAt'];
     serial: FieldOutputTypes['public']['Booking']['serial'];
     slotId: FieldOutputTypes['public']['Booking']['slotId'];
     status: FieldOutputTypes['public']['Booking']['status'];
@@ -532,6 +534,13 @@ type ContractBase = Omit<
           readonly table: {
             readonly Booking: {
               columns: {
+                readonly confirmationSentAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
                 readonly createdAt: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-date@1';
@@ -580,6 +589,13 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly reminderSentAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
                 };
                 readonly serial: {
@@ -1530,6 +1546,14 @@ type ContractBase = Omit<
         readonly models: {
           readonly Booking: {
             readonly fields: {
+              readonly confirmationSentAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
               readonly createdAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -1569,6 +1593,14 @@ type ContractBase = Omit<
               readonly qrPayload: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly reminderSentAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
               };
               readonly serial: {
                 readonly nullable: false;
@@ -1664,6 +1696,7 @@ type ContractBase = Omit<
               readonly table: 'Booking';
               readonly namespaceId: 'public';
               readonly fields: {
+                readonly confirmationSentAt: { readonly column: 'confirmationSentAt' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly date: { readonly column: 'date' };
                 readonly guests: { readonly column: 'guests' };
@@ -1671,6 +1704,7 @@ type ContractBase = Omit<
                 readonly id: { readonly column: 'id' };
                 readonly note: { readonly column: 'note' };
                 readonly qrPayload: { readonly column: 'qrPayload' };
+                readonly reminderSentAt: { readonly column: 'reminderSentAt' };
                 readonly serial: { readonly column: 'serial' };
                 readonly slotId: { readonly column: 'slotId' };
                 readonly status: { readonly column: 'status' };

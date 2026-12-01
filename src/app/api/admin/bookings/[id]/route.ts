@@ -34,3 +34,34 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     return NextResponse.json({ error: 'Failed to update booking' }, { status: 500 });
   }
 }
+
+export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const denied = requireAdmin(request);
+  if (denied) return denied;
+  const client = await pool.connect();
+  try {
+    const { id } = await params;
+    const bookingId = Number(id);
+    if (!Number.isInteger(bookingId)) return NextResponse.json({ error: 'Invalid booking id' }, { status: 400 });
+    await client.query('BEGIN');
+    const res = await client.query(
+      `SELECT id, token, "tableId", "slotId", to_char(date,'YYYY-MM-DD') AS dstr FROM "Booking" WHERE id=$1 FOR UPDATE`,
+      [bookingId]
+    );
+    if (!res.rowCount) { await client.query('ROLLBACK'); return NextResponse.json({ error: 'Booking not found' }, { status: 404 }); }
+    const b = res.rows[0];
+    await client.query(`DELETE FROM "Payment" WHERE "bookingId"=$1`, [bookingId]);
+    await client.query(`DELETE FROM "OrderItem" WHERE "orderId" IN (SELECT id FROM "Order" WHERE "bookingId"=$1)`, [bookingId]);
+    await client.query(`DELETE FROM "Order" WHERE "bookingId"=$1`, [bookingId]);
+    await client.query(`DELETE FROM "Booking" WHERE id=$1`, [bookingId]);
+    await client.query('COMMIT');
+    emitBookingUpdate({ type: 'booking.updated', date: b.dstr, slotId: b.slotId, tableId: b.tableId, status: 'DELETED', bookingId: b.id, token: b.token });
+    return NextResponse.json({ ok: true });
+  } catch (e) {
+    await client.query('ROLLBACK').catch(() => {});
+    console.error('DELETE /api/admin/bookings/[id] failed', e);
+    return NextResponse.json({ error: 'Failed to delete booking' }, { status: 500 });
+  } finally {
+    client.release();
+  }
+}

@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { pool } from '@/lib/db';
 import { withTx, releaseExpiredHolds } from '@/lib/booking/db';
 import { normalizeBdPhone } from '@/lib/booking/utils';
 import { emitBookingUpdate } from '@/lib/realtime';

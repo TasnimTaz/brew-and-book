@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
     const sms = await sendOtpSms(normalized, code);
     if (!sms.ok) return NextResponse.json({ error: sms.error }, { status: 500 });
 
-    return NextResponse.json({ ok: true, phone: normalized, expiresInMinutes: Number(process.env.OTP_EXPIRY_MINUTES || 5), ...(sms.devCode ? { devCode: sms.devCode } : {}) });
+    return NextResponse.json({ ok: true, phone: normalized, expiresInMinutes: Number(process.env.OTP_EXPIRY_MINUTES || 5) });
   } catch (e) {
     console.error('POST /api/otp/send failed', e);
     return NextResponse.json({ error: 'Failed to send OTP' }, { status: 500 });

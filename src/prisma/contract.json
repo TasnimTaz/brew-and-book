@@ -162,6 +162,16 @@
         "models": {
           "Booking": {
             "fields": {
+              "confirmationSentAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
               "createdAt": {
                 "nullable": false,
                 "type": {
@@ -218,6 +228,16 @@
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
+                }
+              },
+              "reminderSentAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
                 }
               },
               "serial": {
@@ -361,6 +381,9 @@
             },
             "storage": {
               "fields": {
+                "confirmationSentAt": {
+                  "column": "confirmationSentAt"
+                },
                 "createdAt": {
                   "column": "createdAt"
                 },
@@ -381,6 +404,9 @@
                 },
                 "qrPayload": {
                   "column": "qrPayload"
+                },
+                "reminderSentAt": {
+                  "column": "reminderSentAt"
                 },
                 "serial": {
                   "column": "serial"
@@ -1583,6 +1609,14 @@
                 }
               ],
               "columns": {
+                "confirmationSentAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
                 "createdAt": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -1634,6 +1668,14 @@
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": true
+                },
+                "reminderSentAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
                 },
                 "serial": {
                   "codecId": "pg/int4@1",
@@ -2773,7 +2815,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "a0144ead06a1acf28afe1f45cf7b004e1961f53fcf77837105431c56223df115"
+    "storageHash": "4893d656909c890e0e36b20a1eb59ba0908c0fa5388c3038971c2624386222d6"
   },
   "execution": {
     "executionHash": "6b79a13574d8742452fa57ab0058c9b5fdf44e60bc20fe68d926722229f1528d",

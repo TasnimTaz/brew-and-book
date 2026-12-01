@@ -1,10 +1,13 @@
 // SSLCommerz (v4) helpers: create a payment session and validate a finished payment.
+import { getDepositBdt } from '@/lib/settings';
+
 export const sslEnabled = () => Boolean(process.env.SSLCOMMERZ_STORE_ID && process.env.SSLCOMMERZ_STORE_PASSWORD);
 export const appUrl = () => (process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000').replace(/\/+$/, '');
 export const depositBdt = () => {
   const n = Number(process.env.BOOKING_DEPOSIT_BDT || 100);
   return Number.isFinite(n) && n > 0 ? Math.round(n) : 100;
 };
+export const depositBdtAsync = async () => getDepositBdt();
 const host = () => (process.env.SSLCOMMERZ_IS_LIVE === 'true' ? 'https://securepay.sslcommerz.com' : 'https://sandbox.sslcommerz.com');
 
 export async function createSession(i: { tranId: string; amountBdt: number; name: string; phone: string; token: string }): Promise<string> {

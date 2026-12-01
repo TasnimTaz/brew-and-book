@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
-import { sslEnabled, depositBdt } from '@/lib/sslcommerz';
+import { sslEnabled, depositBdtAsync } from '@/lib/sslcommerz';
+import { emailEnabled } from '@/lib/email';
 
 export async function GET() {
-  return NextResponse.json({ online: sslEnabled(), depositBdt: depositBdt() });
+  return NextResponse.json({ online: sslEnabled(), depositBdt: await depositBdtAsync(), emailEnabled: emailEnabled() });
 }

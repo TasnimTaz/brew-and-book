@@ -3,16 +3,18 @@ import { withTx, releaseExpiredHolds } from '@/lib/booking/db';
 import { normalizeBdPhone, verifySignedPayload, bookingToken, signPayload, maskPhone } from '@/lib/booking/utils';
 import QRCode from 'qrcode';
 import { emitBookingUpdate } from '@/lib/realtime';
-import { sslEnabled, depositBdt } from '@/lib/sslcommerz';
+import { sslEnabled, depositBdtAsync } from '@/lib/sslcommerz';
 import { startOnlinePayment } from '@/lib/payments';
+import { sendBookingConfirmation } from '@/lib/booking/notifications';
 
 export async function POST(request: NextRequest) {
   try {
     await releaseExpiredHolds().catch(() => {});
     const body = await request.json();
-    const { tableId, slotId, date, guests, name, phone, note, cart, verification, paymentMethod } = body;
+    const { tableId, slotId, date, guests, name, phone, email, note, cart, verification, paymentMethod } = body;
 
     const normalizedPhone = normalizeBdPhone(String(phone || ''));
+    const normalizedEmail = typeof email === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ? email.trim().toLowerCase().slice(0, 200) : null;
     if (!tableId || !slotId || !date || !guests || !name || !normalizedPhone) {
       return NextResponse.json({ error: 'Missing required booking fields' }, { status: 400 });
     }
@@ -67,15 +69,16 @@ export async function POST(request: NextRequest) {
       );
       if (conflict.rowCount) throw Object.assign(new Error('This table was just booked for the selected slot. Please choose another table.'), { status: 409 });
 
-      const userRes = await client.query(`SELECT id FROM "User" WHERE phone=$1`, [normalizedPhone]);
+      const userRes = await client.query(`SELECT id, email FROM "User" WHERE phone=$1`, [normalizedPhone]);
       let userId: number;
       if (userRes.rowCount) {
         userId = userRes.rows[0].id;
-        await client.query(`UPDATE "User" SET name=$1, "updatedAt"=NOW() WHERE id=$2`, [cleanName.slice(0, 120), userId]);
+        const nextEmail = normalizedEmail || userRes.rows[0].email || null;
+        await client.query(`UPDATE "User" SET name=$1, email=$2, "updatedAt"=NOW() WHERE id=$3`, [cleanName.slice(0, 120), nextEmail, userId]);
       } else {
         const ins = await client.query(
-          `INSERT INTO "User" ("name","phone","role","createdAt","updatedAt") VALUES ($1,$2,'CUSTOMER',NOW(),NOW()) RETURNING id`,
-          [cleanName.slice(0, 120), normalizedPhone]
+          `INSERT INTO "User" ("name","phone","email","role","createdAt","updatedAt") VALUES ($1,$2,$3,'CUSTOMER',NOW(),NOW()) RETURNING id`,
+          [cleanName.slice(0, 120), normalizedPhone, normalizedEmail]
         );
         userId = ins.rows[0].id;
       }
@@ -143,7 +146,7 @@ export async function POST(request: NextRequest) {
     let paymentUrl: string | null = null;
     let paymentAmountBdt = 0;
     if (online) {
-      paymentAmountBdt = booking.totalBdt > 0 ? booking.totalBdt : depositBdt();
+      paymentAmountBdt = booking.totalBdt > 0 ? booking.totalBdt : await depositBdtAsync();
       try {
         paymentUrl = await startOnlinePayment(booking.booking.id, paymentAmountBdt, { name: booking.user.name, phone: booking.user.phone });
       } catch (gwErr) {
@@ -155,6 +158,9 @@ export async function POST(request: NextRequest) {
     }
 
     emitBookingUpdate({ type: 'booking.updated', date: String(date).slice(0,10), slotId: Number(slotId), tableId: Number(tableId), status: online ? 'HELD' : 'CONFIRMED', bookingId: booking.booking.id, token: booking.booking.token });
+    if (!online) {
+      sendBookingConfirmation(Number(booking.booking.id)).catch((e) => console.error('Confirmation SMS after booking failed', e));
+    }
     const qrDataUrl = await QRCode.toDataURL(booking.booking.qrPayload || booking.booking.token, { width: 320, margin: 1 });
     return NextResponse.json({
       ok: true,

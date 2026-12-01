@@ -3,7 +3,7 @@ import { pool } from '@/lib/db';
 import { requireAdmin } from '@/lib/admin-auth';
 import { releaseExpiredHolds } from '@/lib/booking/db';
 
-// Admin list: bookings of one day, or (filter=refund) every paid online booking that still needs a refund.
+// Admin list: bookings by day, all, or (filter=refund) paid online bookings needing refund.
 const REFUND_SQL = `EXISTS (SELECT 1 FROM "Payment" p WHERE p."bookingId"=b.id AND p.status='PAID' AND p.method='ONLINE'
   AND (b.status='CANCELLED' OR COALESCE(p."rawResponse"::jsonb->>'refundNeeded','')='true'))`;
 
@@ -13,11 +13,11 @@ export async function GET(request: NextRequest) {
   try {
     await releaseExpiredHolds().catch(() => {});
     const sp = request.nextUrl.searchParams;
-    const filter = sp.get('filter') === 'refund' ? 'refund' : 'day';
+    const filter = sp.get('filter') === 'refund' ? 'refund' : sp.get('filter') === 'all' ? 'all' : 'day';
     const date = String(sp.get('date') || '').slice(0, 10);
     if (filter === 'day' && !/^\d{4}-\d{2}-\d{2}$/.test(date)) return NextResponse.json({ error: 'Valid date is required' }, { status: 400 });
 
-    const where = filter === 'refund' ? REFUND_SQL : `b.date::date = $1::date`;
+    const where = filter === 'refund' ? REFUND_SQL : filter === 'all' ? 'TRUE' : `b.date::date = $1::date`;
     const res = await pool.query(
       `SELECT b.id, b.token, b.serial, b.status, to_char(b.date,'YYYY-MM-DD') AS date, b.guests, b.note,
               t.code AS "tableCode", s.label AS "slotLabel", s.start AS "slotStart",
@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
        JOIN "Table" t ON t.id=b."tableId" JOIN "TimeSlot" s ON s.id=b."slotId" JOIN "User" u ON u.id=b."userId"
        WHERE ${where}
        ORDER BY b.date DESC, s.start ASC, t.code ASC LIMIT 300`,
-      filter === 'refund' ? [] : [date]
+      filter === 'day' ? [date] : []
     );
     return NextResponse.json({ bookings: res.rows });
   } catch (e) {

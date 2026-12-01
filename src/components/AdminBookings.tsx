@@ -9,7 +9,7 @@ type Row = {
   orderTotalBdt: number; needsRefund: boolean; payments: Payment[];
 };
 type Props = { adminFetch: (url: string, init?: RequestInit) => Promise<Response> };
-type View = 'day' | 'refund';
+type View = 'day' | 'all' | 'refund';
 
 const todayBd = () => new Date(Date.now() + 6 * 3600_000).toISOString().slice(0, 10);
 const shiftDay = (d: string, n: number) => new Date(new Date(d + 'T00:00:00Z').getTime() + n * 86400_000).toISOString().slice(0, 10);
@@ -48,12 +48,12 @@ export default function AdminBookings({ adminFetch }: Props) {
     let active = true;
     const run = async () => {
       try {
-        const url = view === 'refund' ? '/api/admin/bookings?filter=refund' : `/api/admin/bookings?date=${date}`;
+        const url = view === 'refund' ? '/api/admin/bookings?filter=refund' : view === 'all' ? '/api/admin/bookings?filter=all' : `/api/admin/bookings?date=${date}`;
         const res = await adminFetch(url);
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Failed to load');
         if (!active) return;
-        setRows(data.bookings);
+        setRows(Array.isArray(data.bookings) ? data.bookings : []);
         setError('');
       } catch (e: unknown) {
         if (!active || (e instanceof Error && e.message === 'Session expired')) return;
@@ -100,6 +100,18 @@ export default function AdminBookings({ adminFetch }: Props) {
     finally { setBusyId(null); }
   };
 
+  const remove = async (row: Row) => {
+    if (!confirm(`Delete booking ${row.token} (${row.customerName}) permanently? This cannot be undone.`)) return;
+    setBusyId(row.id);
+    try {
+      const res = await adminFetch(`/api/admin/bookings/${row.id}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to delete booking');
+      reload();
+    } catch (e: unknown) { if (!(e instanceof Error && e.message === 'Session expired')) alert(e instanceof Error ? e.message : 'Failed to delete booking'); }
+    finally { setBusyId(null); }
+  };
+
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return rows;
@@ -118,6 +130,7 @@ export default function AdminBookings({ adminFetch }: Props) {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
         <button onClick={() => { setLoading(true); setView('day'); }} className={pill(view === 'day')}>By date</button>
+        <button onClick={() => { setLoading(true); setView('all'); }} className={pill(view === 'all')}>All</button>
         <button onClick={() => { setLoading(true); setView('refund'); }} className={pill(view === 'refund')}>
           Needs refund {refundCount > 0 && <span className="ml-1 rounded-full bg-rose-500 px-1.5 py-0.5 text-[10px] text-white">{refundCount}</span>}
         </button>
@@ -132,7 +145,7 @@ export default function AdminBookings({ adminFetch }: Props) {
         <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search token, name, phone, table" className="ml-auto w-full rounded-xl border border-border bg-surface px-4 py-2 text-sm sm:w-72" />
       </div>
 
-      {view === 'day' && (
+      {(view === 'day' || view === 'all') && (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[['Bookings', stats.total], ['Expected', stats.expected], ['Checked in', stats.checkedIn], ['Online paid', `BDT ${stats.onlinePaid}`]].map(([k, v]) => (
             <div key={String(k)} className="rounded-2xl border border-border bg-surface p-4"><p className="text-[11px] font-bold uppercase tracking-wider text-muted">{k}</p><p className="font-display mt-1 text-2xl font-semibold text-primary-dark">{v}</p></div>
@@ -143,7 +156,7 @@ export default function AdminBookings({ adminFetch }: Props) {
       {error && <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div>}
       {loading && <p className="text-sm text-muted">Loading...</p>}
       {!loading && !error && shown.length === 0 && (
-        <div className="rounded-2xl border border-dashed border-border p-10 text-center text-sm text-muted">{view === 'refund' ? 'No refunds waiting. All clear.' : 'No bookings for this day.'}</div>
+        <div className="rounded-2xl border border-dashed border-border p-10 text-center text-sm text-muted">{view === 'refund' ? 'No refunds waiting. All clear.' : view === 'all' ? 'No bookings found.' : 'No bookings for this day.'}</div>
       )}
 
       <div className="space-y-3">
@@ -178,8 +191,9 @@ export default function AdminBookings({ adminFetch }: Props) {
                 {r.status === 'CONFIRMED' && <button disabled={busy} onClick={() => act(r, 'no_show')} className="rounded-xl border border-border px-4 py-2 text-xs font-bold text-muted hover:border-accent disabled:opacity-50 cursor-pointer">No-show</button>}
                 {(r.status === 'CONFIRMED' || r.status === 'HELD') && <button disabled={busy} onClick={() => act(r, 'cancel')} className="rounded-xl border border-rose-200 px-4 py-2 text-xs font-bold text-rose-700 hover:bg-rose-50 disabled:opacity-50 cursor-pointer">Cancel</button>}
                 {r.needsRefund && r.payments.filter((p) => p.status === 'PAID' && p.method === 'ONLINE').map((p) => (
-                  <button key={p.id} disabled={busy} onClick={() => refund(r, p)} className="rounded-xl bg-violet-600 px-4 py-2 text-xs font-bold text-white disabled:opacity-50 cursor-pointer">Mark refunded · BDT {p.amountBdt}</button>
+                  <button key={p.id} disabled={busy} onClick={() => refund(r, p)} className="rounded-xl bg-violet-600 px-4 py-2 text-xs font-bold text-white disabled:opacity-50 cursor-pointer">Mark refunded - BDT {p.amountBdt}</button>
                 ))}
+                <button disabled={busy} onClick={() => remove(r)} className="rounded-xl border border-rose-300 px-4 py-2 text-xs font-bold text-rose-700 hover:bg-rose-50 disabled:opacity-50 cursor-pointer">Delete</button>
               </div>
             </div>
           );

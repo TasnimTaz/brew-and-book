@@ -2,6 +2,7 @@ import { pool } from '@/lib/db';
 import { withTx } from '@/lib/booking/db';
 import { createSession, validatePayment } from '@/lib/sslcommerz';
 import { emitBookingUpdate } from '@/lib/realtime';
+import { sendBookingConfirmation } from '@/lib/booking/notifications';
 
 /** Creates a PENDING payment row and an SSLCommerz session. Returns the hosted payment page URL. */
 export async function startOnlinePayment(bookingId: number, amountBdt: number, cust: { name: string; phone: string }): Promise<string> {
@@ -61,6 +62,7 @@ export async function settlePaid(tranId: string, raw: unknown): Promise<Outcome>
   });
   if (r.state === 'PAID' && 'confirmed' in r && r.confirmed) {
     emitBookingUpdate({ type: 'booking.updated', date: r.dstr, slotId: Number(r.slotId), tableId: Number(r.tableId), status: 'CONFIRMED', bookingId: r.bookingId, token: r.token });
+    sendBookingConfirmation(Number(r.bookingId)).catch((e) => console.error('Confirmation SMS after payment failed', e));
   }
   return { state: r.state, token: r.token, refundNeeded: 'refundNeeded' in r ? r.refundNeeded : undefined };
 }

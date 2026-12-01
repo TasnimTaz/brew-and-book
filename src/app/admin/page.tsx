@@ -17,7 +17,9 @@ import {
 
 export default function AdminPage() {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<'menu' | 'tables' | 'bookings'>('bookings');
+  const [activeTab, setActiveTab] = useState<'menu' | 'tables' | 'bookings' | 'settings'>('bookings');
+  const [settings, setSettings] = useState<{ depositBdt: number; emailEnabled: boolean; onlinePaymentEnabled: boolean } | null>(null);
+  const [depositDraft, setDepositDraft] = useState('100');
   const [categories, setCategories] = useState<MenuCategory[]>([]);
   const [items, setItems] = useState<MenuItem[]>([]);
   const [tables, setTables] = useState<Table[]>([]);
@@ -79,6 +81,8 @@ export default function AdminPage() {
       if (tablesRes.tables) {
         setTables(tablesRes.tables);
       }
+      const settingsRes = await adminFetch('/api/admin/settings').then(r => r.json()).catch(() => null);
+      if (settingsRes?.settings) { setSettings(settingsRes.settings); setDepositDraft(String(settingsRes.settings.depositBdt)); }
     } catch (err) {
       console.error('Failed to load admin data', err);
     } finally {
@@ -96,6 +100,16 @@ export default function AdminPage() {
   const handleLogout = async () => {
     await fetch('/api/admin/login', { method: 'DELETE' });
     router.push('/admin/login');
+  };
+
+  const saveSettings = async () => {
+    try {
+      const res = await adminFetch('/api/admin/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ depositBdt: Number(depositDraft) }) });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to save settings');
+      setSettings(prev => ({ depositBdt: data.settings.depositBdt, emailEnabled: prev?.emailEnabled ?? false, onlinePaymentEnabled: prev?.onlinePaymentEnabled ?? false }));
+      notify('Settings saved');
+    } catch (e) { alert(e instanceof Error ? e.message : 'Failed to save settings'); }
   };
 
   const handleToggleItemAvailability = async (item: MenuItem) => {
@@ -427,43 +441,52 @@ export default function AdminPage() {
 
         {/* Navigation Tabs */}
         <div className="flex gap-2 overflow-x-auto border-b border-border">
-          <button
-            onClick={() => setActiveTab('bookings')}
-            className={`flex items-center gap-2 whitespace-nowrap border-b-2 px-4 py-3 text-xs sm:text-sm font-bold transition-all cursor-pointer ${
-              activeTab === 'bookings'
-                ? 'border-primary-dark text-primary-dark'
-                : 'border-transparent text-muted hover:text-foreground'
-            }`}
-          >
-            <CheckIcon className="h-4 w-4" />
-            <span>Bookings &amp; Payments</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('menu')}
-            className={`flex items-center gap-2 border-b-2 px-4 py-3 text-xs sm:text-sm font-bold transition-all cursor-pointer ${
-              activeTab === 'menu'
-                ? 'border-primary-dark text-primary-dark'
-                : 'border-transparent text-muted hover:text-foreground'
-            }`}
-          >
-            <CoffeeIcon className="h-4 w-4" />
-            <span>Menu &amp; Pricing</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('tables')}
-            className={`flex items-center gap-2 border-b-2 px-4 py-3 text-xs sm:text-sm font-bold transition-all cursor-pointer ${
-              activeTab === 'tables'
-                ? 'border-primary-dark text-primary-dark'
-                : 'border-transparent text-muted hover:text-foreground'
-            }`}
-          >
-            <LayoutGridIcon className="h-4 w-4" />
-            <span>Interactive Floor Plan Editor</span>
-          </button>
+          {([
+            ['bookings', 'Bookings & Payments', CheckIcon],
+            ['menu', 'Menu & Categories', CoffeeIcon],
+            ['tables', 'Table Layout', LayoutGridIcon],
+            ['settings', 'Settings', LayoutGridIcon],
+          ] as const).map(([tab, label, Icon]) => (
+            <button
+              key={tab}
+              onClick={() => setActiveTab(tab)}
+              className={`flex items-center gap-2 whitespace-nowrap border-b-2 px-4 py-3 text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                activeTab === tab ? 'border-primary-dark text-primary-dark' : 'border-transparent text-muted hover:text-foreground'
+              }`}
+            >
+              <Icon className="h-4 w-4" />
+              {label}
+            </button>
+          ))}
         </div>
 
         {/* TAB 1: MENU */}
         {activeTab === 'bookings' && <AdminBookings adminFetch={adminFetch} />}
+
+        {activeTab === 'settings' && (
+          <div className="max-w-2xl space-y-6">
+            <div className="rounded-3xl border border-border bg-surface p-6 shadow-sm">
+              <h2 className="font-display text-2xl font-semibold text-primary-dark">Payment settings</h2>
+              <p className="text-sm text-muted mt-1">Used when a booking has no pre-ordered items and customer pays online.</p>
+              <div className="mt-5 flex flex-col sm:flex-row gap-3 items-start sm:items-end">
+                <label className="flex-1">
+                  <span className="text-xs font-bold uppercase tracking-wider text-muted">Booking deposit (BDT)</span>
+                  <input type="number" min={0} max={100000} value={depositDraft} onChange={e => setDepositDraft(e.target.value)} className="mt-1 w-full rounded-xl border border-border bg-background px-4 py-3 text-sm" />
+                </label>
+                <button onClick={saveSettings} className="rounded-xl bg-primary-dark text-white px-5 py-3 text-sm font-bold cursor-pointer hover:bg-primary">Save</button>
+              </div>
+              <p className="text-xs text-muted mt-3">Current: BDT {settings?.depositBdt ?? depositDraft}. Env fallback: BOOKING_DEPOSIT_BDT.</p>
+            </div>
+            <div className="rounded-3xl border border-border bg-surface p-6 shadow-sm">
+              <h2 className="font-display text-2xl font-semibold text-primary-dark">Notification status</h2>
+              <div className="mt-4 space-y-3 text-sm">
+                <div className="flex items-center justify-between rounded-xl border border-border bg-background px-4 py-3"><span>Email confirmations/reminders</span><span className={settings?.emailEnabled ? 'text-emerald-700 font-semibold' : 'text-muted'}>{settings?.emailEnabled ? 'Configured' : 'Not configured'}</span></div>
+                <div className="flex items-center justify-between rounded-xl border border-border bg-background px-4 py-3"><span>Online payment (SSLCommerz)</span><span className={settings?.onlinePaymentEnabled ? 'text-emerald-700 font-semibold' : 'text-muted'}>{settings?.onlinePaymentEnabled ? 'Configured' : 'Not configured'}</span></div>
+              </div>
+              <p className="text-xs text-muted mt-4">Email uses SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM in .env. Confirmation/reminder emails are sent only when booking has customer email.</p>
+            </div>
+          </div>
+        )}
 
         {activeTab === 'menu' && (
           <div className="space-y-4">
