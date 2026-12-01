@@ -241,9 +241,14 @@ export default function TableMenuPanel({
             </div>
           ) : (
             filteredItems.map((item) => {
+              const cartEntries = getItemCartEntries(item.id);
               const countInCart = getItemCartCount(item.id);
               const hasOptions = item.options && Object.keys(item.options).length > 0;
-              const simpleCartEntry = !hasOptions ? getItemCartEntries(item.id)[0] : null;
+              // Quick +/- acts on the most recently chosen type/variant of this item.
+              const quickEntry = cartEntries.length > 0 ? cartEntries[cartEntries.length - 1] : null;
+              const quickLabel = quickEntry?.selectedOptions
+                ? Object.values(quickEntry.selectedOptions).join(' · ')
+                : '';
               return (
                 <div key={item.id} className="flex items-center gap-4 rounded-2xl border border-border-light bg-background/40 p-4 hover:bg-surface hover:border-accent/20 hover:shadow-[0_4px_16px_-8px_rgba(36,24,16,0.08)] transition-all">
                   {item.imageUrl ? (
@@ -274,23 +279,45 @@ export default function TableMenuPanel({
                         ))}
                         {hasOptions && <span className="text-[10px] text-accent font-medium">{lang === 'en' ? 'Customizable' : 'কাস্টমাইজযোগ্য'}</span>}
                       </div>
-                      <div className="shrink-0">
-                        {simpleCartEntry ? (
-                          <div className="flex items-center rounded-xl bg-primary-dark text-white">
-                            <button onClick={() => onUpdateCartQty(simpleCartEntry.id, -1)} className="p-2 hover:text-accent-soft transition-colors cursor-pointer"><MinusIcon className="h-3.5 w-3.5" /></button>
-                            <span className="w-6 text-center text-xs font-bold">{simpleCartEntry.quantity}</span>
-                            <button onClick={() => onUpdateCartQty(simpleCartEntry.id, 1)} className="p-2 hover:text-accent-soft transition-colors cursor-pointer"><PlusIcon className="h-3.5 w-3.5" /></button>
-                          </div>
+                      <div className="flex shrink-0 items-center gap-2">
+                        {quickEntry ? (
+                          <>
+                            <div className="flex items-center rounded-xl bg-primary-dark text-white">
+                              <button
+                                onClick={() => onUpdateCartQty(quickEntry.id, -1)}
+                                className="p-2 hover:text-accent-soft transition-colors cursor-pointer"
+                                aria-label={lang === 'en' ? `Remove one ${item.name}${quickLabel ? ` (${quickLabel})` : ''}` : `${item.name}${quickLabel ? ` (${quickLabel})` : ''} একটি কমান`}
+                              >
+                                <MinusIcon className="h-3.5 w-3.5" />
+                              </button>
+                              <span className="w-6 text-center text-xs font-bold">{quickEntry.quantity}</span>
+                              <button
+                                onClick={() => onUpdateCartQty(quickEntry.id, 1)}
+                                className="p-2 hover:text-accent-soft transition-colors cursor-pointer"
+                                title={quickLabel || undefined}
+                                aria-label={lang === 'en' ? `Add one more ${item.name}${quickLabel ? ` (${quickLabel})` : ''}` : `${item.name}${quickLabel ? ` (${quickLabel})` : ''} আর একটি যোগ করুন`}
+                              >
+                                <PlusIcon className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                            {hasOptions && (
+                              <button
+                                onClick={() => handleItemAction(item)}
+                                className="rounded-xl border border-border bg-surface px-3 py-2 text-xs font-semibold text-primary-dark hover:border-primary-dark hover:bg-primary-dark hover:text-white transition-all cursor-pointer"
+                                aria-label={lang === 'en' ? `Choose options for ${item.name}` : `${item.name} এর অপশন বেছে নিন`}
+                              >
+                                {lang === 'en' ? 'Add' : 'যোগ'}
+                                {countInCart > 0 && <span className="ml-1.5 rounded-full bg-accent px-1.5 text-[10px] font-bold text-primary-dark">{countInCart}</span>}
+                              </button>
+                            )}
+                          </>
                         ) : (
                           <button
                             onClick={() => handleItemAction(item)}
-                            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all cursor-pointer ${
-                              countInCart > 0 ? 'bg-primary-dark text-white' : 'bg-surface border border-border text-primary-dark hover:bg-primary-dark hover:text-white hover:border-primary-dark'
-                            }`}
+                            className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all cursor-pointer bg-surface border border-border text-primary-dark hover:bg-primary-dark hover:text-white hover:border-primary-dark"
                           >
                             <PlusIcon className="h-3.5 w-3.5" />
                             {lang === 'en' ? 'Add' : 'যোগ'}
-                            {countInCart > 0 && <span className="ml-0.5 rounded-full bg-accent px-1.5 text-[10px] font-bold text-primary-dark">{countInCart}</span>}
                           </button>
                         )}
                       </div>
