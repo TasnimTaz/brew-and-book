@@ -2,9 +2,15 @@ import { NextRequest, NextResponse } from 'next/server';
 import { pool } from '@/lib/db';
 import { requireCustomer } from '@/lib/customer-auth';
 
+const NO_STORE = { 'Cache-Control': 'private, no-store, max-age=0' };
+const denied = (response: NextResponse) => {
+  response.headers.set('Cache-Control', NO_STORE['Cache-Control']);
+  return response;
+};
+
 export async function GET(request: NextRequest) {
   const auth = requireCustomer(request);
-  if ('denied' in auth) return auth.denied;
+  if ('denied' in auth) return denied(auth.denied);
   try {
     const [bookings, orders] = await Promise.all([
       pool.query(
@@ -28,10 +34,10 @@ export async function GET(request: NextRequest) {
         [auth.session.phone, auth.session.userId]
       ),
     ]);
-    return NextResponse.json({ bookings: bookings.rows, orders: orders.rows });
+    return NextResponse.json({ bookings: bookings.rows, orders: orders.rows }, { headers: NO_STORE });
   } catch (e) {
     console.error('GET /api/customer/history failed', e);
-    return NextResponse.json({ error: 'Failed to load history' }, { status: 500 });
+    return NextResponse.json({ error: 'Failed to load history' }, { status: 500, headers: NO_STORE });
   }
 }
 
@@ -42,13 +48,13 @@ export async function GET(request: NextRequest) {
  */
 export async function DELETE(request: NextRequest) {
   const auth = requireCustomer(request);
-  if ('denied' in auth) return auth.denied;
+  if ('denied' in auth) return denied(auth.denied);
   try {
     const { searchParams } = new URL(request.url);
     const kind = searchParams.get('kind');
     const token = searchParams.get('token');
     if (!token || (kind !== 'booking' && kind !== 'order')) {
-      return NextResponse.json({ error: 'Invalid history item' }, { status: 400 });
+      return NextResponse.json({ error: 'Invalid history item' }, { status: 400, headers: NO_STORE });
     }
 
     if (kind === 'booking') {
@@ -58,7 +64,7 @@ export async function DELETE(request: NextRequest) {
          RETURNING id`,
         [token, auth.session.userId]
       );
-      if (!r.rowCount) return NextResponse.json({ error: 'History item not found' }, { status: 404 });
+      if (!r.rowCount) return NextResponse.json({ error: 'History item not found' }, { status: 404, headers: NO_STORE });
     } else {
       const r = await pool.query(
         `UPDATE "Order" SET "customerHiddenAt"=NOW(), "updatedAt"=NOW()
@@ -68,12 +74,12 @@ export async function DELETE(request: NextRequest) {
          RETURNING id`,
         [token, auth.session.phone, auth.session.userId]
       );
-      if (!r.rowCount) return NextResponse.json({ error: 'History item not found' }, { status: 404 });
+      if (!r.rowCount) return NextResponse.json({ error: 'History item not found' }, { status: 404, headers: NO_STORE });
     }
 
-    return NextResponse.json({ ok: true, hidden: true });
+    return NextResponse.json({ ok: true, hidden: true }, { headers: NO_STORE });
   } catch (e) {
     console.error('DELETE /api/customer/history failed', e);
-    return NextResponse.json({ error: 'Failed to remove history item' }, { status: 500 });
+    return NextResponse.json({ error: 'Failed to remove history item' }, { status: 500, headers: NO_STORE });
   }
 }
