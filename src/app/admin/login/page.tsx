@@ -7,8 +7,8 @@ import { CoffeeIcon } from '@/components/Icons';
 
 export default function AdminLoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState('admin@brewbook.local');
-  const [password, setPassword] = useState('change-me-in-production');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
@@ -66,6 +66,8 @@ export default function AdminLoginPage() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              placeholder="admin@brewbook.local"
+              autoComplete="username"
               className="mt-1.5 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm text-foreground focus:border-primary focus:bg-surface focus:outline-hidden"
             />
           </div>
@@ -79,18 +81,10 @@ export default function AdminLoginPage() {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              placeholder="Enter your password"
+              autoComplete="current-password"
               className="mt-1.5 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm text-foreground focus:border-primary focus:bg-surface focus:outline-hidden"
             />
-          </div>
-
-          <div className="rounded-xl border border-border/80 bg-background/70 p-3 text-[11px] text-muted">
-            <p className="font-bold text-primary-dark">Configured Admin Credentials</p>
-            <p className="mt-0.5">
-              Email: <code className="text-foreground font-semibold">admin@brewbook.local</code>
-            </p>
-            <p>
-              Password: <code className="text-foreground font-semibold">change-me-in-production</code>
-            </p>
           </div>
 
           <button
