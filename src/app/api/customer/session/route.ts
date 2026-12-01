@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { pool } from '@/lib/db';
 import { normalizeBdPhone, verifySignedPayload } from '@/lib/booking/utils';
-import { CUSTOMER_COOKIE, createCustomerSession } from '@/lib/customer-auth';
+import { clearCustomerCookie, createCustomerSession, setCustomerCookie } from '@/lib/customer-auth';
 
 const NO_STORE = { 'Cache-Control': 'private, no-store, max-age=0' };
 
+/** Creates (or updates) a customer after a verified OTP and signs them in. */
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
@@ -27,21 +28,18 @@ export async function POST(request: NextRequest) {
          "name"=CASE WHEN $4::text = '' THEN "User"."name" ELSE EXCLUDED."name" END,
          "email"=COALESCE(EXCLUDED."email","User"."email"),
          "updatedAt"=NOW()
-       RETURNING id, name, phone, email, "loyaltyPoints"`,
+       RETURNING id, name, phone, email, "loyaltyPoints", "passwordHash"`,
       [name, phone, email, rawName]
     );
     const user = r.rows[0];
     const token = createCustomerSession(Number(user.id), phone);
     if (!token) return NextResponse.json({ error: 'Customer sessions are not configured' }, { status: 500, headers: NO_STORE });
 
-    const res = NextResponse.json({ ok: true, user: { ...user, id: Number(user.id) } }, { headers: NO_STORE });
-    res.cookies.set(CUSTOMER_COOKIE, token, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
-      path: '/',
-      maxAge: 30 * 24 * 60 * 60,
-    });
+    const hasPassword = Boolean(user.passwordHash);
+    delete user.passwordHash;
+
+    const res = NextResponse.json({ ok: true, user: { ...user, id: Number(user.id), hasPassword } }, { headers: NO_STORE });
+    setCustomerCookie(res, token);
     return res;
   } catch (e) {
     console.error('POST /api/customer/session failed', e);
@@ -51,12 +49,6 @@ export async function POST(request: NextRequest) {
 
 export async function DELETE() {
   const res = NextResponse.json({ ok: true }, { headers: NO_STORE });
-  res.cookies.set(CUSTOMER_COOKIE, '', {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    path: '/',
-    maxAge: 0,
-  });
+  clearCustomerCookie(res);
   return res;
 }

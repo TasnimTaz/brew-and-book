@@ -67,7 +67,10 @@ Before launch:
 
 ### Customer account
 
-- `/account` with phone OTP sign-in.
+- `/account` with phone + password sign-in.
+- First visit and forgotten passwords use a phone OTP; the customer then sets a password.
+- Passwords are stored as salted scrypt hashes, never in plain text.
+- The customer session is a browser-session cookie: closing the browser signs you out, and the next visit uses the saved password (no OTP).
 - Booking and order history with a professional profile summary.
 - Remove an item from your own history (soft hide). The record stays in the database for staff, refunds, and accounting, and admins see a “Hidden by customer” marker.
 - Loyalty point balance.
@@ -311,7 +314,7 @@ For a permanent cross-platform setup, add `cross-env` to the `start` script.
 | `/booking/lookup` | Find a booking by token/phone. |
 | `/order` | Walk-in table-side ordering. |
 | `/order/[token]` | Walk-in order status and QR. |
-| `/account` | Customer OTP login, loyalty, booking/order history. |
+| `/account` | Customer sign-in (phone + password, OTP for first visit/reset), loyalty, booking/order history. |
 | `/admin/login` | Admin login. |
 | `/admin` | Admin bookings, live orders, coupons, and settings. |
 
@@ -324,7 +327,7 @@ For a permanent cross-platform setup, add `cross-env` to the `start` script.
 - `/api/otp/send`, `/api/otp/verify` — phone verification.
 - `/api/payments/*` — SSLCommerz initialization and callbacks.
 - `/api/admin/*` — protected admin operations.
-- `/api/customer/*` — protected customer account/history.
+- `/api/customer/*` — protected customer account/history/password.
 - `/api/jobs/release-holds` — release expired booking holds.
 - `/api/jobs/send-reminders` — send upcoming booking reminders.
 - `/api/health` — database-aware health check for Render and uptime monitors.
@@ -467,7 +470,7 @@ A locally running server is not the same as completed browser QA. The current ve
 
 - Walk-in order with SSLCommerz sandbox payment.
 - Admin Live Orders: `NEW → PREPARING → READY → SERVED`.
-- Customer OTP login, history, and “Remove from history” on `/account`.
+- Customer sign-in (password + OTP first visit/reset), history, and “Remove from history” on `/account`.
 - Coupon + loyalty combined checkout.
 - Full confirmation/reminder notification flow in a browser session.
 - Mobile layout for booking, cart, and walk-in ordering.
@@ -516,7 +519,7 @@ Before deploying to a real server:
 - [ ] Coupon + loyalty checkout.
 - [ ] Cancel booking and verify order/coupon/points rollback.
 - [ ] Expired hold cleanup via the job endpoint.
-- [ ] Customer OTP login, history, and “Remove from history” on `/account`.
+- [ ] Customer sign-in (password + OTP first visit/reset), history, and “Remove from history” on `/account`.
 - [ ] Confirmation and reminder SMS/email.
 - [ ] Mobile layout for booking, cart, and walk-in ordering.
 
@@ -524,7 +527,7 @@ Before deploying to a real server:
 
 ## Known limitations
 
-- OTP rate limiting is in-memory and resets when the server restarts.
+- OTP and customer-password rate limiting are in-memory and reset when the server restarts.
 - Render's free filesystem is ephemeral. Production uploads are disabled unless `ENABLE_LOCAL_UPLOADS=true` and a persistent disk is mounted at `public/uploads`.
 - Render free web services spin down after 15 minutes and have no cron jobs; use an external scheduler.
 - Render free web services block outbound SMTP on ports `25`, `465`, and `587`, so email is unavailable on the free plan.

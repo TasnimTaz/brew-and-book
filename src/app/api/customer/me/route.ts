@@ -9,7 +9,8 @@ export async function GET(request: NextRequest) {
   if ('denied' in auth) return auth.denied;
   try {
     const r = await pool.query(
-      `SELECT id, name, phone, email, "loyaltyPoints", "createdAt" FROM "User" WHERE id=$1 LIMIT 1`,
+      `SELECT id, name, phone, email, "loyaltyPoints", "createdAt", "passwordHash" IS NOT NULL AS "hasPassword"
+       FROM "User" WHERE id=$1 LIMIT 1`,
       [auth.session.userId]
     );
     if (!r.rowCount) return NextResponse.json({ error: 'Account not found' }, { status: 404, headers: NO_STORE });

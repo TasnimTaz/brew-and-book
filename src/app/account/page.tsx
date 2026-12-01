@@ -14,10 +14,11 @@ import {
   UsersIcon,
 } from '@/components/Icons';
 
-type User = { id: number; name: string; phone: string; email: string | null; loyaltyPoints: number; createdAt?: string };
+type User = { id: number; name: string; phone: string; email: string | null; loyaltyPoints: number; createdAt?: string; hasPassword?: boolean };
 type Booking = { id: number; token: string; status: string; date: string; tableCode: string; slotLabel: string; guests: number; totalBdt: number };
 type Order = { id: number; token: string; kind: string; status: string; paymentMethod: string; paymentStatus: string; totalBdt: number; tableCode: string | null; createdAt: string };
 type HistoryKind = 'booking' | 'order';
+type SignInMode = 'password' | 'otp' | 'reset';
 
 const BADGE: Record<string, string> = {
   HELD: 'bg-amber-50 text-amber-700 border-amber-200',
@@ -69,36 +70,45 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
+const inputClass = 'w-full rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none focus:border-accent';
+
 export default function AccountPage() {
   const [user, setUser] = useState<User | null>(null);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [mode, setMode] = useState<SignInMode>('password');
   const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [changeOpen, setChangeOpen] = useState(false);
   const [verification, setVerification] = useState<{ phone: string; exp: number; sig: string } | null>(null);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (): Promise<User | null> => {
     try {
       const me = await fetch('/api/customer/me', { cache: 'no-store' });
       if (!me.ok) {
         setUser(null);
         setBookings([]);
         setOrders([]);
-        return;
+        return null;
       }
       const d = await me.json();
       setUser(d.user);
-
       const hRes = await fetch('/api/customer/history', { cache: 'no-store' });
       const h = hRes.ok ? await hRes.json() : {};
       setBookings(Array.isArray(h.bookings) ? h.bookings : []);
       setOrders(Array.isArray(h.orders) ? h.orders : []);
+      return d.user as User;
     } catch {
       setUser(null);
+      return null;
     }
   }, []);
 
@@ -106,6 +116,36 @@ export default function AccountPage() {
     const timer = window.setTimeout(() => { void load(); }, 0);
     return () => window.clearTimeout(timer);
   }, [load]);
+
+  const switchMode = (next: SignInMode) => {
+    setMode(next);
+    setError('');
+    setNotice('');
+    setCode('');
+    setVerification(null);
+    setPassword('');
+    setNewPassword('');
+    setConfirmPassword('');
+  };
+
+  const loginWithPassword = async () => {
+    setError(''); setNotice(''); setBusy('login');
+    try {
+      const r = await fetch('/api/customer/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone, password }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || 'Invalid phone or password.');
+      setPassword('');
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to sign in.');
+    } finally {
+      setBusy('');
+    }
+  };
 
   const sendOtp = async () => {
     setError(''); setNotice(''); setBusy('send');
@@ -138,7 +178,7 @@ export default function AccountPage() {
       const d = await r.json();
       if (!r.ok) throw new Error(d.error || 'Invalid OTP');
       setVerification(d.verification);
-      setNotice('Phone verified. Add your name and continue.');
+      setNotice(mode === 'reset' ? 'Phone verified. Choose a new password.' : 'Phone verified. Add your name and continue.');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Invalid OTP');
     } finally {
@@ -157,9 +197,67 @@ export default function AccountPage() {
       });
       const d = await r.json();
       if (!r.ok) throw new Error(d.error || 'Failed to sign in');
-      await load();
+      setVerification(null);
+      setCode('');
+      setName('');
+      const signedIn = await load();
+      if (signedIn && !signedIn.hasPassword) {
+        setNotice('Signed in. Set a password below so next time you can skip the OTP.');
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to sign in');
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const resetPassword = async () => {
+    if (!verification) return;
+    if (newPassword !== confirmPassword) { setError('Passwords do not match.'); return; }
+    setError(''); setNotice(''); setBusy('reset');
+    try {
+      const r = await fetch('/api/customer/password/reset', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ verification, password: newPassword }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || 'Failed to reset password');
+      setVerification(null);
+      setCode('');
+      setNewPassword('');
+      setConfirmPassword('');
+      await load();
+      setNotice('Password updated. You are signed in.');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to reset password');
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const savePassword = async () => {
+    if (!user) return;
+    if (newPassword !== confirmPassword) { setError('Passwords do not match.'); return; }
+    setError(''); setNotice(''); setBusy('save-password');
+    try {
+      const payload: { password: string; currentPassword?: string } = { password: newPassword };
+      if (user.hasPassword) payload.currentPassword = currentPassword;
+      const r = await fetch('/api/customer/password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || 'Failed to save password');
+      setNewPassword('');
+      setConfirmPassword('');
+      setCurrentPassword('');
+      setChangeOpen(false);
+      await load();
+      setNotice('Password saved. Use it next time you sign in.');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to save password');
     } finally {
       setBusy('');
     }
@@ -173,6 +271,12 @@ export default function AccountPage() {
     setVerification(null);
     setCode('');
     setName('');
+    setPassword('');
+    setNewPassword('');
+    setConfirmPassword('');
+    setCurrentPassword('');
+    setChangeOpen(false);
+    setMode('password');
     setNotice('');
     setError('');
   };
@@ -200,6 +304,8 @@ export default function AccountPage() {
   };
 
   if (!user) {
+    const isPassword = mode === 'password';
+    const isReset = mode === 'reset';
     return (
       <main className="min-h-screen bg-[#f6f2ec] px-4 py-10 sm:py-16">
         <div className="mx-auto max-w-5xl">
@@ -215,7 +321,7 @@ export default function AccountPage() {
                 <div className="relative">
                   <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-accent">Your Brew &amp; Book</p>
                   <h1 className="font-display mt-3 text-3xl font-semibold leading-tight">Your table, your orders, your rewards.</h1>
-                  <p className="mt-3 max-w-sm text-sm text-white/70">Sign in with your phone number to see upcoming bookings, live orders, and loyalty points in one place.</p>
+                  <p className="mt-3 max-w-sm text-sm text-white/70">Sign in with your phone number and password. First time here? Verify your phone once, then create your password.</p>
                   <div className="mt-8 space-y-3 text-sm text-white/80">
                     <p className="flex items-center gap-2"><CalendarIcon className="h-4 w-4 text-accent" /> Track every table reservation</p>
                     <p className="flex items-center gap-2"><ShoppingBagIcon className="h-4 w-4 text-accent" /> Follow your food orders live</p>
@@ -226,84 +332,174 @@ export default function AccountPage() {
 
               <div className="p-6 sm:p-10">
                 <p className="text-[11px] font-bold uppercase tracking-[0.25em] text-accent">Customer sign in</p>
-                <h2 className="font-display mt-2 text-2xl font-semibold text-primary-dark">Welcome back</h2>
-                <p className="mt-1 text-sm text-muted">No password needed — we&apos;ll text you a one-time code.</p>
+                <h2 className="font-display mt-2 text-2xl font-semibold text-primary-dark">
+                  {isPassword ? 'Welcome back' : isReset ? 'Reset your password' : 'Sign in with OTP'}
+                </h2>
+                <p className="mt-1 text-sm text-muted">
+                  {isPassword
+                    ? 'Use your phone number and password.'
+                    : isReset
+                      ? 'Verify your phone, then choose a new password.'
+                      : "We'll text you a one-time code."}
+                </p>
 
                 {error && <p className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>}
                 {notice && <p className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{notice}</p>}
 
-                <div className="mt-6 space-y-5">
-                  <div>
-                    <div className="mb-2 flex items-center gap-2 text-xs font-bold text-primary-dark">
-                      <span className="grid h-5 w-5 place-items-center rounded-full bg-primary-dark text-[10px] text-white">1</span>
-                      Your phone number
-                    </div>
-                    <div className="flex gap-2">
+                {isPassword && (
+                  <div className="mt-6 space-y-4">
+                    <div>
+                      <label className="mb-2 block text-xs font-bold text-primary-dark">Phone number</label>
                       <input
                         value={phone}
-                        onChange={(e) => { setPhone(e.target.value); setVerification(null); }}
+                        onChange={(e) => setPhone(e.target.value)}
                         placeholder="01XXXXXXXXX"
                         inputMode="tel"
                         autoComplete="tel"
-                        className="min-w-0 flex-1 rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none focus:border-accent"
+                        className={inputClass}
                       />
-                      <button
-                        onClick={sendOtp}
-                        disabled={busy === 'send' || !phone}
-                        className="shrink-0 rounded-xl bg-primary-dark px-4 py-3 text-xs font-bold text-white transition hover:bg-primary disabled:opacity-50"
-                      >
-                        {busy === 'send' ? 'Sending…' : 'Send code'}
-                      </button>
                     </div>
-                  </div>
-
-                  <div>
-                    <div className="mb-2 flex items-center gap-2 text-xs font-bold text-primary-dark">
-                      <span className="grid h-5 w-5 place-items-center rounded-full bg-primary-dark text-[10px] text-white">2</span>
-                      Enter the 6-digit code
-                    </div>
-                    <div className="flex gap-2">
+                    <div>
+                      <label className="mb-2 block text-xs font-bold text-primary-dark">Password</label>
                       <input
-                        value={code}
-                        onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                        placeholder="000000"
-                        inputMode="numeric"
-                        autoComplete="one-time-code"
-                        className="min-w-0 flex-1 rounded-xl border border-border bg-background px-4 py-3 text-sm tracking-[0.35em] outline-none focus:border-accent"
+                        type="password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="Your password"
+                        autoComplete="current-password"
+                        className={inputClass}
+                        onKeyDown={(e) => { if (e.key === 'Enter') void loginWithPassword(); }}
                       />
-                      <button
-                        onClick={verify}
-                        disabled={busy === 'verify' || code.length !== 6}
-                        className="shrink-0 rounded-xl border border-border px-4 py-3 text-xs font-bold text-primary-dark transition hover:bg-surface-alt disabled:opacity-50"
-                      >
-                        {busy === 'verify' ? 'Checking…' : 'Verify'}
-                      </button>
                     </div>
+                    <button
+                      onClick={loginWithPassword}
+                      disabled={busy === 'login' || !phone || !password}
+                      className="w-full rounded-xl bg-primary-dark py-3 text-sm font-bold text-white transition hover:bg-primary disabled:opacity-50"
+                    >
+                      {busy === 'login' ? 'Signing in…' : 'Sign in'}
+                    </button>
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
+                      <button onClick={() => switchMode('reset')} className="text-primary hover:underline">Forgot password?</button>
+                      <button onClick={() => switchMode('otp')} className="text-muted hover:text-primary-dark">Use OTP instead</button>
+                    </div>
+                    <p className="text-[11px] text-muted">
+                      First time here? <button onClick={() => switchMode('otp')} className="font-semibold text-primary hover:underline">Verify with OTP</button> — you can set a password right after.
+                    </p>
                   </div>
+                )}
 
-                  {verification && (
+                {!isPassword && (
+                  <div className="mt-6 space-y-5">
                     <div>
                       <div className="mb-2 flex items-center gap-2 text-xs font-bold text-primary-dark">
-                        <span className="grid h-5 w-5 place-items-center rounded-full bg-emerald-600 text-[10px] text-white">3</span>
-                        Almost done
+                        <span className="grid h-5 w-5 place-items-center rounded-full bg-primary-dark text-[10px] text-white">1</span>
+                        Your phone number
                       </div>
-                      <input
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        placeholder="Your name (optional)"
-                        autoComplete="name"
-                        className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none focus:border-accent"
-                      />
-                      <button
-                        onClick={signIn}
-                        disabled={busy === 'signin'}
-                        className="mt-3 w-full rounded-xl bg-accent py-3 text-sm font-bold text-[#1e1610] transition hover:brightness-105 disabled:opacity-50"
-                      >
-                        {busy === 'signin' ? 'Signing in…' : 'Continue to my profile'}
-                      </button>
+                      <div className="flex gap-2">
+                        <input
+                          value={phone}
+                          onChange={(e) => { setPhone(e.target.value); setVerification(null); }}
+                          placeholder="01XXXXXXXXX"
+                          inputMode="tel"
+                          autoComplete="tel"
+                          className="min-w-0 flex-1 rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none focus:border-accent"
+                        />
+                        <button
+                          onClick={sendOtp}
+                          disabled={busy === 'send' || !phone}
+                          className="shrink-0 rounded-xl bg-primary-dark px-4 py-3 text-xs font-bold text-white transition hover:bg-primary disabled:opacity-50"
+                        >
+                          {busy === 'send' ? 'Sending…' : 'Send code'}
+                        </button>
+                      </div>
                     </div>
-                  )}
-                </div>
+
+                    <div>
+                      <div className="mb-2 flex items-center gap-2 text-xs font-bold text-primary-dark">
+                        <span className="grid h-5 w-5 place-items-center rounded-full bg-primary-dark text-[10px] text-white">2</span>
+                        Enter the 6-digit code
+                      </div>
+                      <div className="flex gap-2">
+                        <input
+                          value={code}
+                          onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                          placeholder="000000"
+                          inputMode="numeric"
+                          autoComplete="one-time-code"
+                          className="min-w-0 flex-1 rounded-xl border border-border bg-background px-4 py-3 text-sm tracking-[0.35em] outline-none focus:border-accent"
+                        />
+                        <button
+                          onClick={verify}
+                          disabled={busy === 'verify' || code.length !== 6}
+                          className="shrink-0 rounded-xl border border-border px-4 py-3 text-xs font-bold text-primary-dark transition hover:bg-surface-alt disabled:opacity-50"
+                        >
+                          {busy === 'verify' ? 'Checking…' : 'Verify'}
+                        </button>
+                      </div>
+                    </div>
+
+                    {verification && isReset && (
+                      <div>
+                        <div className="mb-2 flex items-center gap-2 text-xs font-bold text-primary-dark">
+                          <span className="grid h-5 w-5 place-items-center rounded-full bg-emerald-600 text-[10px] text-white">3</span>
+                          Choose a new password
+                        </div>
+                        <div className="space-y-2">
+                          <input
+                            type="password"
+                            value={newPassword}
+                            onChange={(e) => setNewPassword(e.target.value)}
+                            placeholder="New password (min 8 characters)"
+                            autoComplete="new-password"
+                            className={inputClass}
+                          />
+                          <input
+                            type="password"
+                            value={confirmPassword}
+                            onChange={(e) => setConfirmPassword(e.target.value)}
+                            placeholder="Confirm new password"
+                            autoComplete="new-password"
+                            className={inputClass}
+                          />
+                        </div>
+                        <button
+                          onClick={resetPassword}
+                          disabled={busy === 'reset' || !newPassword || !confirmPassword}
+                          className="mt-3 w-full rounded-xl bg-accent py-3 text-sm font-bold text-[#1e1610] transition hover:brightness-105 disabled:opacity-50"
+                        >
+                          {busy === 'reset' ? 'Saving…' : 'Reset password & sign in'}
+                        </button>
+                      </div>
+                    )}
+
+                    {verification && !isReset && (
+                      <div>
+                        <div className="mb-2 flex items-center gap-2 text-xs font-bold text-primary-dark">
+                          <span className="grid h-5 w-5 place-items-center rounded-full bg-emerald-600 text-[10px] text-white">3</span>
+                          Almost done
+                        </div>
+                        <input
+                          value={name}
+                          onChange={(e) => setName(e.target.value)}
+                          placeholder="Your name (optional)"
+                          autoComplete="name"
+                          className={inputClass}
+                        />
+                        <button
+                          onClick={signIn}
+                          disabled={busy === 'signin'}
+                          className="mt-3 w-full rounded-xl bg-accent py-3 text-sm font-bold text-[#1e1610] transition hover:brightness-105 disabled:opacity-50"
+                        >
+                          {busy === 'signin' ? 'Signing in…' : 'Continue to my profile'}
+                        </button>
+                      </div>
+                    )}
+
+                    <button onClick={() => switchMode('password')} className="text-xs font-semibold text-muted hover:text-primary-dark">
+                      ← Back to password sign in
+                    </button>
+                  </div>
+                )}
 
                 <Link href="/" className="mt-6 block text-center text-xs text-muted underline underline-offset-4 hover:text-primary-dark">Back to home</Link>
               </div>
@@ -388,6 +584,92 @@ export default function AccountPage() {
 
         {error && <p className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</p>}
         {notice && <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{notice}</p>}
+
+        {!user.hasPassword && (
+          <section className="rounded-2xl border border-amber-200 bg-amber-50 p-5 shadow-sm">
+            <h2 className="font-display text-xl font-semibold text-primary-dark">Set a password</h2>
+            <p className="mt-1 text-xs text-amber-800">Next time, sign in with your phone number and password — no OTP needed.</p>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <input
+                type="password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="New password (min 8 characters)"
+                autoComplete="new-password"
+                className={inputClass}
+              />
+              <input
+                type="password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Confirm new password"
+                autoComplete="new-password"
+                className={inputClass}
+              />
+            </div>
+            <button
+              onClick={savePassword}
+              disabled={busy === 'save-password' || !newPassword || !confirmPassword}
+              className="mt-3 rounded-xl bg-primary-dark px-5 py-2.5 text-xs font-bold text-white transition hover:bg-primary disabled:opacity-50"
+            >
+              {busy === 'save-password' ? 'Saving…' : 'Save password'}
+            </button>
+          </section>
+        )}
+
+        {user.hasPassword && (
+          <section className="rounded-2xl border border-border bg-surface p-5 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="font-display text-lg font-semibold text-primary-dark">Password</h2>
+                <p className="text-xs text-muted">You can sign in with your phone number and password.</p>
+              </div>
+              <button
+                onClick={() => setChangeOpen((v) => !v)}
+                className="rounded-xl border border-border px-4 py-2 text-xs font-bold text-primary-dark transition hover:bg-surface-alt"
+              >
+                {changeOpen ? 'Cancel' : 'Change password'}
+              </button>
+            </div>
+            {changeOpen && (
+              <div className="mt-4 space-y-3">
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <input
+                    type="password"
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    placeholder="Current password"
+                    autoComplete="current-password"
+                    className={inputClass}
+                  />
+                  <input
+                    type="password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="New password"
+                    autoComplete="new-password"
+                    className={inputClass}
+                  />
+                  <input
+                    type="password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Confirm new password"
+                    autoComplete="new-password"
+                    className={inputClass}
+                  />
+                </div>
+                <button
+                  onClick={savePassword}
+                  disabled={busy === 'save-password' || !currentPassword || !newPassword || !confirmPassword}
+                  className="rounded-xl bg-primary-dark px-5 py-2.5 text-xs font-bold text-white transition hover:bg-primary disabled:opacity-50"
+                >
+                  {busy === 'save-password' ? 'Saving…' : 'Update password'}
+                </button>
+              </div>
+            )}
+          </section>
+        )}
 
         <div className="grid gap-6 lg:grid-cols-2">
           <section>

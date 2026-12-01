@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'5cb50b6090a4d41e8b76d900429276abc5c9d8912f031913c721b46722201b29'>;
+  StorageHashBase<'4f0dbebb73e1df5b12169e7437a93edc262f75dc7f1ad5f9b2ab8be0edc3565f'>;
 export type ExecutionHash =
   ExecutionHashBase<'b867b1801d3e22ba8c66b49988b3700b1793e45dfc6a21fe52147f463e381c68'>;
 export type ProfileHash =
@@ -564,6 +564,7 @@ export namespace Models {
     id: FieldOutputTypes['public']['User']['id'];
     loyaltyPoints: FieldOutputTypes['public']['User']['loyaltyPoints'];
     name: FieldOutputTypes['public']['User']['name'];
+    passwordHash: FieldOutputTypes['public']['User']['passwordHash'];
     phone: FieldOutputTypes['public']['User']['phone'];
     role: FieldOutputTypes['public']['User']['role'];
     updatedAt: FieldOutputTypes['public']['User']['updatedAt'];
@@ -1837,6 +1838,12 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly passwordHash: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly phone: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -2988,6 +2995,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly passwordHash: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly phone: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -3038,6 +3049,7 @@ type ContractBase = Omit<
                 readonly id: { readonly column: 'id' };
                 readonly loyaltyPoints: { readonly column: 'loyaltyPoints' };
                 readonly name: { readonly column: 'name' };
+                readonly passwordHash: { readonly column: 'passwordHash' };
                 readonly phone: { readonly column: 'phone' };
                 readonly role: { readonly column: 'role' };
                 readonly updatedAt: { readonly column: 'updatedAt' };

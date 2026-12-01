@@ -20,6 +20,30 @@ export function createCustomerSession(userId: number, phone: string): string | n
   return `${payload}.${sign(payload, key)}`;
 }
 
+/**
+ * Sends the customer session as a browser-session cookie:
+ * it disappears when the browser is closed, and the next sign-in uses the
+ * customer's password (or OTP on a brand-new device).
+ */
+export function setCustomerCookie(res: NextResponse, token: string): void {
+  res.cookies.set(CUSTOMER_COOKIE, token, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+  });
+}
+
+export function clearCustomerCookie(res: NextResponse): void {
+  res.cookies.set(CUSTOMER_COOKIE, '', {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    maxAge: 0,
+  });
+}
+
 export function verifyCustomerSession(token: string | undefined): { userId: number; phone: string } | null {
   const key = secret();
   if (!token || !key) return null;
@@ -44,6 +68,13 @@ export function getCustomer(request: NextRequest) {
 
 export function requireCustomer(request: NextRequest): { session: { userId: number; phone: string } } | { denied: NextResponse } {
   const session = getCustomer(request);
-  if (!session) return { denied: NextResponse.json({ error: 'Customer login required' }, { status: 401 }) };
+  if (!session) {
+    return {
+      denied: NextResponse.json(
+        { error: 'Customer login required' },
+        { status: 401, headers: { 'Cache-Control': 'private, no-store, max-age=0' } }
+      ),
+    };
+  }
   return { session };
 }

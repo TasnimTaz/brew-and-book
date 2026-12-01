@@ -1964,6 +1964,13 @@
                   "kind": "scalar"
                 }
               },
+              "passwordHash": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "phone": {
                 "nullable": false,
                 "type": {
@@ -2043,6 +2050,9 @@
                 },
                 "name": {
                   "column": "name"
+                },
+                "passwordHash": {
+                  "column": "passwordHash"
                 },
                 "phone": {
                   "column": "phone"
@@ -3552,6 +3562,11 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
+                "passwordHash": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "phone": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -3674,7 +3689,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "5cb50b6090a4d41e8b76d900429276abc5c9d8912f031913c721b46722201b29"
+    "storageHash": "4f0dbebb73e1df5b12169e7437a93edc262f75dc7f1ad5f9b2ab8be0edc3565f"
   },
   "execution": {
     "executionHash": "b867b1801d3e22ba8c66b49988b3700b1793e45dfc6a21fe52147f463e381c68",
