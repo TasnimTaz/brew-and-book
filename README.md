@@ -224,13 +224,16 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 | `SMSBD_API_KEY` / `SMSBD_SENDER_ID` / `SMSBD_API_URL` | Optional provider-specific aliases. |
 | `BULKSMSBD_API_KEY` / `BULKSMSBD_SENDER_ID` / `BULKSMSBD_API_URL` | Optional provider-specific aliases. |
 | `SMS_USERNAME` | Optional username for the MiMSMS provider. |
-| `SMTP_HOST` | SMTP server host. Email is disabled unless host, user, and password are set. |
+| `SMTP_HOST` | SMTP server host. SMTP is used only when `BREVO_API_KEY` is not set. |
 | `SMTP_PORT` | SMTP port. Defaults to `587`; port `465` uses TLS. |
 | `SMTP_USER` | SMTP username. |
 | `SMTP_PASS` | SMTP password or app password. |
 | `SMTP_FROM` | Optional From address. Defaults to `SMTP_USER`. |
+| `BREVO_API_KEY` | Brevo API key. When set, email is sent over the HTTPS API instead of SMTP, so it works on the Render free plan. |
+| `EMAIL_FROM` | Optional From address for the Brevo API. A verified Brevo sender email. Falls back to `BREVO_SENDER_EMAIL`, `SMTP_FROM`, then `SMTP_USER`. |
+| `EMAIL_SENDER_NAME` | Optional display name for the Brevo sender. Defaults to `Brew & Book`. |
 
-> Render free web services block outbound SMTP on ports `25`, `465`, and `587`. Email will not send from the free plan; use a paid Render instance or an HTTP email API.
+> Render free web services block outbound SMTP on ports `25`, `465`, and `587`. To send email on the free plan, configure `BREVO_API_KEY` and a verified Brevo sender email (or upgrade to a paid Render instance).
 
 ### Payments
 
@@ -530,7 +533,7 @@ Before deploying to a real server:
 - OTP and customer-password rate limiting are in-memory and reset when the server restarts.
 - Render's free filesystem is ephemeral. Production uploads are disabled unless `ENABLE_LOCAL_UPLOADS=true` and a persistent disk is mounted at `public/uploads`.
 - Render free web services spin down after 15 minutes and have no cron jobs; use an external scheduler.
-- Render free web services block outbound SMTP on ports `25`, `465`, and `587`, so email is unavailable on the free plan.
+- Render free web services block outbound SMTP on ports `25`, `465`, and `587`. Configure `BREVO_API_KEY` to send email over HTTPS, or upgrade to a paid instance.
 - OTP verification can be reused within its 15-minute validity window.
 - Cancellation/rescheduling trusts the booking token plus matching phone number.
 - `contract.prisma` enum types and SQL text columns have minor schema drift. It does not cause a runtime failure today, but should be cleaned up in a future migration.
