@@ -513,10 +513,6 @@ export default function AccountPage() {
             </div>
           </section>
         </div>
-
-        <p className="rounded-xl border border-border bg-surface/70 px-4 py-3 text-[11px] text-muted">
-          Removing an item only hides it from your profile. Brew &amp; Book keeps the record for service, refunds, and accounting, and staff can still see it in the admin console.
-        </p>
       </div>
     </main>
   );
