@@ -16,6 +16,13 @@ function detect(buf: Buffer): { ext: string } | null {
 export async function POST(request: NextRequest) {
   const denied = requireAdmin(request);
   if (denied) return denied;
+  // Render's free filesystem is ephemeral. Keep uploads opt-in until a durable path exists.
+  if (process.env.NODE_ENV === 'production' && process.env.ENABLE_LOCAL_UPLOADS !== 'true') {
+    return NextResponse.json(
+      { error: 'Image uploads are disabled in this deployment. Use an external image URL or enable a persistent upload path.' },
+      { status: 503 }
+    );
+  }
   try {
     const form = await request.formData();
     const file = form.get('file');

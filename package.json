@@ -2,6 +2,9 @@
   "name": "brew-and-book",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=20.9.0"
+  },
   "scripts": {
     "dev": "node server.cjs",
     "build": "next build",
@@ -9,6 +12,7 @@
     "lint": "eslint",
     "contract:emit": "prisma contract emit",
     "db:init": "prisma db init",
+    "db:indexes": "node scripts/apply-booking-indexes.cjs",
     "db:seed": "tsx src/prisma/seed.ts",
     "dev:next": "next dev"
   },

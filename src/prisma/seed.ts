@@ -70,6 +70,14 @@ const items = [
 ];
 
 async function main() {
+  if (!process.env.DATABASE_URL) {
+    throw new Error('DATABASE_URL is required');
+  }
+  // This seed is a destructive reset: it deletes bookings, orders, payments, users, and menu data.
+  if (process.env.NODE_ENV === 'production' && process.env.ALLOW_DESTRUCTIVE_SEED !== 'true') {
+    throw new Error('Refusing to run the destructive seed in production. Set ALLOW_DESTRUCTIVE_SEED=true only for an empty database.');
+  }
+
   const client = await pool.connect();
   try {
     await client.query('BEGIN');

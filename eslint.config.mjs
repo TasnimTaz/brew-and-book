@@ -16,6 +16,7 @@ const eslintConfig = defineConfig([
     "src/prisma/contract.json",
     "migrations/**",
     "server.cjs",
+    "scripts/**",
   ]),
 ]);
 
