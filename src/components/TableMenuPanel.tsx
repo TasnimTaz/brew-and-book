@@ -209,7 +209,7 @@ export default function TableMenuPanel({
               </button>
             )}
           </div>
-          <div className="flex gap-2 overflow-x-auto pb-0.5 scrollbar-none">
+          <div className="flex flex-wrap gap-2 pb-0.5">
             <button
               onClick={() => setSelectedCategory('all')}
               className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
