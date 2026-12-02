@@ -444,19 +444,19 @@ export default function AdminPage() {
         </div>
 
         {/* Navigation Tabs */}
-        <div className="flex gap-2 overflow-x-auto border-b border-border">
+        <div className="flex gap-1.5 overflow-x-auto border-b border-border scrollbar-none">
           {([
-            ['bookings', 'Bookings & Payments', CheckIcon],
+            ['bookings', 'Bookings & Check-in', CheckIcon],
             ['orders', 'Live Orders', ShoppingBagIcon],
             ['coupons', 'Coupons & Loyalty', SparklesIcon],
-            ['menu', 'Menu & Categories', CoffeeIcon],
-            ['tables', 'Table Layout', LayoutGridIcon],
+            ['menu', 'Menu & Stock', CoffeeIcon],
+            ['tables', 'Floor Plan', LayoutGridIcon],
             ['settings', 'Settings', LayoutGridIcon],
           ] as const).map(([tab, label, Icon]) => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
-              className={`flex items-center gap-2 whitespace-nowrap border-b-2 px-4 py-3 text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+              className={`flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3.5 sm:px-4 py-3 text-xs sm:text-sm font-bold transition-all cursor-pointer ${
                 activeTab === tab ? 'border-primary-dark text-primary-dark' : 'border-transparent text-muted hover:text-foreground'
               }`}
             >
@@ -475,8 +475,8 @@ export default function AdminPage() {
             <div className="rounded-3xl border border-border bg-surface p-6 shadow-sm">
               <h2 className="font-display text-2xl font-semibold text-primary-dark">Payment settings</h2>
               <p className="text-sm text-muted mt-1">Used when a booking has no pre-ordered items and customer pays online.</p>
-              <div className="mt-5 flex flex-col sm:flex-row gap-3 items-start sm:items-end">
-                <label className="flex-1">
+              <div className="mt-5 flex flex-col sm:flex-row gap-3 items-stretch sm:items-end">
+                <label className="w-full sm:flex-1">
                   <span className="text-xs font-bold uppercase tracking-wider text-muted">Booking deposit (BDT)</span>
                   <input type="number" min={0} max={100000} value={depositDraft} onChange={e => setDepositDraft(e.target.value)} className="mt-1 w-full rounded-xl border border-border bg-background px-4 py-3 text-sm" />
                 </label>
