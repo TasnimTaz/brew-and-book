@@ -37,17 +37,40 @@ export default function OrderTokenPage() {
       .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Failed to load order'));
   }, [token]);
 
-  if (error) return <main className="min-h-screen bg-[#f6f2ec] p-8 text-center text-rose-700">{error}<div className="mt-4"><Link href="/order" className="underline">Order again</Link></div></main>;
+  if (error) return (
+    <main className="min-h-screen bg-[#f6f2ec] p-8 text-center">
+      <div className="mx-auto max-w-md rounded-3xl border border-rose-200 bg-white p-7 shadow-sm">
+        <h1 className="font-display text-2xl font-semibold text-primary-dark">We couldn’t find that order</h1>
+        <p className="mt-2 text-sm text-rose-700">{error}</p>
+        <p className="mt-1 text-xs text-muted">Check the token link, or start a new order.</p>
+        <div className="mt-5 flex gap-2">
+          <Link href="/" className="flex-1 rounded-xl border border-border py-3 text-xs font-bold">Home</Link>
+          <Link href="/order" className="flex-1 rounded-xl bg-primary-dark py-3 text-xs font-bold text-white">Order again</Link>
+        </div>
+      </div>
+    </main>
+  );
   if (!order) return <main className="min-h-screen bg-[#f6f2ec] p-8 text-center text-muted">Loading your order…</main>;
 
+  const STATUS_LABEL: Record<string, string> = {
+    PENDING: 'Received',
+    PREPARING: 'Being prepared',
+    READY: 'Ready to serve',
+    SERVED: 'Served',
+    COMPLETED: 'Completed',
+    CANCELLED: 'Cancelled',
+  };
   const paid = order.paymentStatus === 'PAID';
+  const statusLabel = STATUS_LABEL[order.status] || order.status;
+  const isClosed = ['COMPLETED', 'CANCELLED'].includes(order.status);
+  const paymentLabel = paid ? 'Paid' : order.paymentStatus === 'REFUNDED' ? 'Refunded' : order.paymentMethod === 'ONLINE' ? 'Payment pending' : 'Pay at shop';
   return (
     <main className="min-h-screen bg-[#f6f2ec] py-10">
       <div className="mx-auto max-w-lg px-5">
         <div className="rounded-3xl border border-border bg-surface p-7 text-center shadow-sm">
           <p className="text-xs font-bold uppercase tracking-[0.25em] text-accent">Brew &amp; Book</p>
-          <h1 className="font-display mt-2 text-3xl font-semibold text-primary-dark">Order placed</h1>
-          <p className="mt-2 text-sm text-muted">Show this token and QR to your server.</p>
+          <h1 className="font-display mt-2 text-3xl font-semibold text-primary-dark">{isClosed ? (order.status === 'CANCELLED' ? 'Order cancelled' : 'Order completed') : 'Order placed'}</h1>
+          <p className="mt-2 text-sm text-muted">{isClosed ? 'This token is no longer active.' : 'Show this token and QR to your server.'}</p>
           <div className="mx-auto mt-5 w-fit rounded-2xl border border-border bg-background px-5 py-3">
             <p className="text-xs font-bold uppercase tracking-widest text-muted">Token</p>
             <p className="font-mono text-lg font-bold text-primary-dark">{order.token}</p>
@@ -56,8 +79,8 @@ export default function OrderTokenPage() {
           <div className="mt-5 grid grid-cols-2 gap-3 text-left text-sm">
             <div className="rounded-xl bg-background p-3"><p className="text-xs text-muted">Table</p><p className="font-bold">{order.tableCode || '—'}</p></div>
             <div className="rounded-xl bg-background p-3"><p className="text-xs text-muted">Guests</p><p className="font-bold">{order.guests}</p></div>
-            <div className="rounded-xl bg-background p-3"><p className="text-xs text-muted">Status</p><p className="font-bold">{order.status}</p></div>
-            <div className="rounded-xl bg-background p-3"><p className="text-xs text-muted">Payment</p><p className="font-bold">{paid ? 'PAID' : order.paymentMethod === 'ONLINE' ? 'PENDING' : 'PAY AT SHOP'}</p></div>
+            <div className="rounded-xl bg-background p-3"><p className="text-xs text-muted">Status</p><p className="font-bold">{statusLabel}</p></div>
+            <div className="rounded-xl bg-background p-3"><p className="text-xs text-muted">Payment</p><p className="font-bold">{paymentLabel}</p></div>
           </div>
           <div className="mt-5 rounded-xl border border-border bg-background p-4 text-left">
             <p className="mb-2 text-xs font-bold uppercase tracking-wider text-muted">Items</p>
@@ -69,7 +92,7 @@ export default function OrderTokenPage() {
           </div>
           <div className="mt-6 flex gap-2">
             <Link href="/" className="flex-1 rounded-xl border border-border py-3 text-xs font-bold">Home</Link>
-            <Link href="/account" className="flex-1 rounded-xl bg-primary-dark py-3 text-xs font-bold text-white">My account</Link>
+            <Link href={isClosed ? '/order' : '/account'} className="flex-1 rounded-xl bg-primary-dark py-3 text-xs font-bold text-white">{isClosed ? 'Order again' : 'My account'}</Link>
           </div>
         </div>
       </div>

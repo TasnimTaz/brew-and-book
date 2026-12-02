@@ -127,6 +127,7 @@ export default function BookingModal({ open, onClose, lang, cart, selectedTable,
   if (!nameValid) missing.push(L('full name', 'পুরো নাম'));
   if (!phoneValid) missing.push(L('valid mobile number', 'সঠিক মোবাইল নম্বর'));
   else if (!verification) missing.push(L('mobile verification', 'মোবাইল যাচাই'));
+  if (!emailValid) missing.push(L('a valid email (or leave it blank)', 'সঠিক ইমেইল (বা খালি রাখুন)'));
 
   return (
     <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-primary-dark/40 p-0 sm:p-4 backdrop-blur-sm">

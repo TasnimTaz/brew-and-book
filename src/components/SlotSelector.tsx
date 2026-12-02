@@ -57,7 +57,7 @@ export default function SlotSelector(p: SlotSelectorProps) {
   const zoneOpts = ['all', ...p.zones];
 
   const pill = (active: boolean) =>
-    `rounded-full border px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+    `rounded-full border px-4 py-2 text-xs font-semibold transition cursor-pointer ${
       active ? 'border-[#2c1b12] bg-[#2c1b12] text-[#f6ebdd]' : 'border-[#e8dccb] bg-white text-muted hover:border-accent hover:text-primary-dark'
     }`;
 

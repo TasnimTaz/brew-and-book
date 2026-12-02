@@ -86,6 +86,25 @@ export default function TokenClient({ token }: { token: string }) {
   if (error) return <div className="min-h-screen bg-[#f6f2ec] p-6"><div className="max-w-xl mx-auto bg-white rounded-2xl p-6 border"><h1 className="font-display text-2xl text-primary-dark">Booking</h1><p className="text-rose-600 mt-2">{error}</p></div></div>;
   if (!data) return <div className="min-h-screen bg-[#f6f2ec] p-6"><div className="max-w-xl mx-auto">Loading...</div></div>;
 
+  const STATUS_LABEL: Record<string, string> = {
+    HELD: 'Awaiting payment',
+    CONFIRMED: 'Confirmed',
+    CANCELLED: 'Cancelled',
+    EXPIRED: 'Expired',
+    COMPLETED: 'Completed',
+    NO_SHOW: 'Missed',
+  };
+  const PAY_LABEL: Record<string, string> = {
+    PAID: 'Paid',
+    UNPAID: 'Pay at shop',
+    NONE: 'Pay at shop',
+    PENDING: 'Payment pending',
+    REFUNDED: 'Refunded',
+    FAILED: 'Payment failed',
+    CANCELLED: 'Payment cancelled',
+  };
+  const canManage = ['CONFIRMED', 'HELD'].includes(data.status);
+
   return (
     <div className="min-h-screen bg-[#f6f2ec] p-4 sm:p-6">
       <div className="max-w-2xl mx-auto bg-white rounded-3xl border border-border shadow-sm p-6 sm:p-8">
@@ -108,8 +127,8 @@ export default function TokenClient({ token }: { token: string }) {
             <Row k="Date" v={String(data.date).slice(0,10)} />
             <Row k="Time" v={`${data.slotLabel}`} />
             <Row k="Guests" v={String(data.guests)} />
-            <Row k="Status" v={data.status} />
-            <Row k="Payment" v={data.paymentStatus} />
+            <Row k="Status" v={STATUS_LABEL[data.status] || data.status} />
+            <Row k="Payment" v={PAY_LABEL[data.paymentStatus] || data.paymentStatus} />
             <Row k="Total" v={`BDT ${data.totalBdt}`} />
           </div>
           <div className="bg-[#faf7f2] border rounded-2xl p-3">
@@ -160,6 +179,7 @@ export default function TokenClient({ token }: { token: string }) {
           </div>
         )}
 
+        {canManage ? (
         <div className="mt-6 border-t pt-4">
           <h2 className="font-semibold text-primary-dark mb-2">Manage booking</h2>
           <p className="text-xs text-muted mb-2">Use your booking phone number. Cancellation and rescheduling are allowed up to 2 hours before the current slot.</p>
@@ -199,6 +219,12 @@ export default function TokenClient({ token }: { token: string }) {
           {msg && <p role="status" className="text-sm text-emerald-700 mt-2">{msg}</p>}
           {actionError && <p role="alert" className="text-sm text-rose-700 mt-2">{actionError}</p>}
         </div>
+        ) : (
+          <p className="mt-6 rounded-2xl border border-border bg-[#faf7f2] px-4 py-3 text-center text-xs text-muted">
+            This booking is {String(STATUS_LABEL[data.status] || data.status).toLowerCase()} and can no longer be changed online.{' '}
+            <Link href="/book" className="font-semibold text-primary-dark underline underline-offset-2">Book a new table</Link>
+          </p>
+        )}
       </div>
     </div>
   );

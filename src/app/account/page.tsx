@@ -462,11 +462,16 @@ export default function AccountPage() {
                         <button
                           onClick={verify}
                           disabled={busy === 'verify' || code.length !== 6}
-                          className="shrink-0 rounded-xl border border-border px-4 py-3 text-xs font-bold text-primary-dark transition hover:bg-surface-alt disabled:opacity-50"
+                          className="shrink-0 rounded-xl border border-border px-4 py-3 text-xs font-bold text-primary-dark transition hover:bg-surface-alt disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           {busy === 'verify' ? 'Checking…' : 'Verify'}
                         </button>
                       </div>
+                      <p className="mt-1.5 text-[11px] text-muted">
+                        {code.length > 0 && code.length < 6
+                          ? <span className="font-semibold text-rose-600">Enter all 6 digits from the SMS.</span>
+                          : 'Enter the 6 digits we sent by SMS.'}
+                      </p>
                     </div>
 
                     {verification && isReset && (
@@ -511,17 +516,22 @@ export default function AccountPage() {
                           <span className="grid h-5 w-5 place-items-center rounded-full bg-emerald-600 text-[10px] text-white">3</span>
                           Almost done
                         </div>
+                        <label className="block text-[11px] font-semibold text-muted">
+                          Your name <span className="font-normal">(optional)</span>
+                        </label>
                         <input
                           value={name}
                           onChange={(e) => setName(e.target.value)}
-                          placeholder="Your name (optional)"
+                          placeholder="e.g. Rahim Ahmed"
                           autoComplete="name"
+                          maxLength={120}
                           className={inputClass}
                         />
+                        <p className="mt-1.5 text-[11px] text-muted">Used on your token and profile. You can add it later.</p>
                         <button
                           onClick={signIn}
                           disabled={busy === 'signin'}
-                          className="mt-3 w-full rounded-xl bg-accent py-3 text-sm font-bold text-[#1e1610] transition hover:brightness-105 disabled:opacity-50"
+                          className="mt-3 w-full rounded-xl bg-accent py-3 text-sm font-bold text-[#1e1610] transition hover:brightness-105 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           {busy === 'signin' ? 'Signing in…' : 'Continue to my profile'}
                         </button>
