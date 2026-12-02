@@ -177,8 +177,8 @@ export default function WalkInOrderPage() {
 
               <div className="mt-5 space-y-3 border-t border-border pt-4">
                 <div className="flex gap-2">
-                  <input value={couponCode} onChange={(e) => { setCouponCode(e.target.value.toUpperCase()); setCouponDiscount(0); }} placeholder={L('Coupon code', 'কুপন কোড')} className="flex-1 rounded-xl border border-border bg-background px-4 py-2.5 text-sm" />
-                  <button onClick={applyCoupon} disabled={!couponCode || !subtotal} className="rounded-xl border border-border px-4 text-xs font-bold disabled:opacity-50">{L('Apply', 'প্রয়োগ')}</button>
+                  <input value={couponCode} onChange={(e) => { setCouponCode(e.target.value.toUpperCase()); setCouponDiscount(0); }} placeholder={L('Coupon code', 'কুপন কোড')} className="min-w-0 flex-1 rounded-xl border border-border bg-background px-3.5 sm:px-4 py-2.5 text-sm" />
+                  <button onClick={applyCoupon} disabled={!couponCode || !subtotal} className="shrink-0 rounded-xl border border-border px-4 text-xs font-bold disabled:opacity-50 cursor-pointer">{L('Apply', 'প্রয়োগ')}</button>
                 </div>
                 {couponDiscount > 0 && <p className="text-xs font-semibold text-emerald-700">{L('Coupon discount', 'কুপন ছাড়')}: BDT {couponDiscount}</p>}
                 {points > 0 && (

@@ -29,6 +29,8 @@ interface TableMenuPanelProps {
   cart: CartItem[];
   onAddToCart: (item: MenuItem, selectedOptions?: Record<string, string>) => void;
   onUpdateCartQty: (cartItemId: string, delta: number) => void;
+  onReviewOrder?: () => void;
+  onBookTableOnly?: () => void;
   lang: 'en' | 'bn';
 }
 
@@ -46,6 +48,8 @@ export default function TableMenuPanel({
   cart,
   onAddToCart,
   onUpdateCartQty,
+  onReviewOrder,
+  onBookTableOnly,
   lang,
 }: TableMenuPanelProps) {
   const [selectedCategory, setSelectedCategory] = useState<number | 'all'>('all');
@@ -209,7 +213,7 @@ export default function TableMenuPanel({
               </button>
             )}
           </div>
-          <div className="flex flex-wrap gap-2 pb-0.5">
+          <div className="flex gap-2 overflow-x-auto pb-0.5 sm:flex-wrap scrollbar-none">
             <button
               onClick={() => setSelectedCategory('all')}
               className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
@@ -358,6 +362,18 @@ export default function TableMenuPanel({
             </div>
           </div>
         )}
+        {/* Desktop / Shared Footer CTA when table is available */}
+        {!isMobile && (selectedTable.status || 'AVAILABLE') === 'AVAILABLE' && cart.length === 0 && onBookTableOnly && (
+          <div className="border-t border-border-light bg-surface px-5 py-3.5">
+            <button
+              type="button"
+              onClick={onBookTableOnly}
+              className="w-full btn-primary rounded-2xl px-5 py-3 text-xs font-bold cursor-pointer"
+            >
+              {lang === 'en' ? `Reserve ${selectedTable.code} without pre-order →` : `প্রি-অর্ডার ছাড়া ${selectedTable.code} বুক করুন →`}
+            </button>
+          </div>
+        )}
       </div>
     );
   };
@@ -373,6 +389,28 @@ export default function TableMenuPanel({
           <div className="relative z-10 flex h-[88vh] w-full flex-col rounded-t-3xl bg-surface shadow-2xl overflow-hidden animate-fade-up">
             <div className="flex justify-center pt-3 pb-1"><div className="h-1 w-10 rounded-full bg-border" /></div>
             {renderPanelContent(true)}
+            {cart.length > 0 && onReviewOrder ? (
+              <div className="border-t border-border-light bg-surface px-4 py-3 shadow-[0_-8px_24px_rgba(36,24,16,0.08)]">
+                <button
+                  type="button"
+                  onClick={() => { onCloseMobile(); onReviewOrder(); }}
+                  className="flex w-full items-center justify-between rounded-2xl bg-primary-dark px-5 py-3.5 text-sm font-bold text-white cursor-pointer"
+                >
+                  <span>{lang === 'en' ? `Review Order (${cart.reduce((s, c) => s + c.quantity, 0)})` : `অর্ডার দেখুন (${cart.reduce((s, c) => s + c.quantity, 0)})`}</span>
+                  <span className="text-accent">{lang === 'en' ? 'BDT' : '৳'} {cart.reduce((s, c) => s + c.priceBdt * c.quantity, 0)} →</span>
+                </button>
+              </div>
+            ) : (selectedTable.status || 'AVAILABLE') === 'AVAILABLE' && onBookTableOnly ? (
+              <div className="border-t border-border-light bg-surface px-4 py-3 shadow-[0_-8px_24px_rgba(36,24,16,0.08)]">
+                <button
+                  type="button"
+                  onClick={() => { onCloseMobile(); onBookTableOnly(); }}
+                  className="w-full btn-primary rounded-2xl px-5 py-3.5 text-sm font-bold cursor-pointer"
+                >
+                  {lang === 'en' ? `Reserve Table ${selectedTable.code} →` : `টেবিল ${selectedTable.code} বুক করুন →`}
+                </button>
+              </div>
+            ) : null}
           </div>
         </div>
       )}

@@ -161,25 +161,35 @@ export default function FloorPlan({
   };
 
   const en = lang === 'en';
-  const ctl = 'flex h-9 w-9 items-center justify-center rounded-xl text-primary-dark transition hover:bg-[#f3e9dd] cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed';
+  const ctl = 'flex h-8 w-8 items-center justify-center rounded-lg text-primary-dark transition hover:bg-[#f3e9dd] cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed';
 
   return (
     <div className="relative flex flex-col overflow-hidden rounded-3xl border border-[#e8dccb] bg-white shadow-[0_10px_40px_-20px_rgba(60,42,30,0.35)]">
       {/* Header */}
-      <div className="flex items-center justify-between gap-3 px-5 py-4 sm:px-6">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <h2 className="font-display text-xl font-semibold text-primary-dark">{en ? 'Shop floor plan' : 'শপ ফ্লোর প্ল্যান'}</h2>
-            <span className="flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6 sm:py-4">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <h2 className="font-display text-lg sm:text-xl font-semibold text-primary-dark">{en ? 'Shop floor plan' : 'শপ ফ্লোর প্ল্যান'}</h2>
+            <span className="flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />Live
             </span>
           </div>
           <p className="mt-0.5 text-xs text-muted">{en ? 'Tap a green table to see its menu and reserve it' : 'সবুজ টেবিলে ট্যাপ করে মেনু দেখুন ও বুক করুন'}</p>
         </div>
+
+        {/* Zoom controls in header so they never cover tables on mobile */}
+        <div className="flex items-center gap-0.5 rounded-xl border border-[#e8dccb] bg-[#fbf8f3] p-0.5">
+          <button type="button" onClick={() => zoomBy(-0.5)} disabled={view.z <= 1} className={ctl} title="Zoom out" aria-label="Zoom out"><ZoomOutIcon className="h-3.5 w-3.5" /></button>
+          <span className="min-w-10 text-center text-[11px] font-bold text-muted">{Math.round(view.z * 100)}%</span>
+          <button type="button" onClick={() => zoomBy(0.5)} disabled={view.z >= 3} className={ctl} title="Zoom in" aria-label="Zoom in"><ZoomInIcon className="h-3.5 w-3.5" /></button>
+          {view.z > 1 && (
+            <button type="button" onClick={resetView} className={`${ctl} px-2 w-auto text-[10px] font-bold`} title="Fit to screen">FIT</button>
+          )}
+        </div>
       </div>
 
-      {/* Map frame: fixed size, content zooms and pans inside it */}
-      <div className="px-3 pb-3 sm:px-4 sm:pb-4">
+      {/* Map frame: fixed aspect ratio, content zooms and pans inside it */}
+      <div className="px-2.5 pb-2.5 sm:px-4 sm:pb-3">
         <div
           ref={frameRef}
           onPointerDown={onPointerDown}
@@ -190,26 +200,12 @@ export default function FloorPlan({
           style={{ touchAction: view.z > 1 ? 'none' : 'pan-y' }}
           className={`relative aspect-[620/540] w-full overflow-hidden rounded-2xl border border-[#efe5d6] bg-[radial-gradient(ellipse_at_center,#fbf8f3,#f1e8db)] ${view.z > 1 ? (dragging ? 'cursor-grabbing' : 'cursor-grab') : ''}`}
         >
-          {/* Floating zoom controls */}
-          <div className="absolute right-3 top-3 z-20 flex flex-col items-center gap-0.5 rounded-2xl border border-[#e8dccb] bg-white/90 p-1 shadow-lg backdrop-blur" onPointerDown={(e) => e.stopPropagation()}>
-            <button onClick={() => zoomBy(0.5)} disabled={view.z >= 3} className={ctl} title="Zoom in"><ZoomInIcon className="h-4 w-4" /></button>
-            <span className="text-[10px] font-bold text-muted">{Math.round(view.z * 100)}%</span>
-            <button onClick={() => zoomBy(-0.5)} disabled={view.z <= 1} className={ctl} title="Zoom out"><ZoomOutIcon className="h-4 w-4" /></button>
-            <button onClick={resetView} disabled={view.z === 1} className={`${ctl} text-[10px] font-bold`} title="Fit to screen">FIT</button>
-          </div>
-
-          {/* Hint chip */}
-          <div className="pointer-events-none absolute left-3 top-3 z-20 rounded-full bg-[#2c1b12]/85 px-3 py-1.5 text-[10px] font-semibold text-[#e9c49a] backdrop-blur">
-            {view.z > 1 ? (en ? 'Drag to move the map' : 'ম্যাপ সরাতে ড্র্যাগ করুন') : (en ? 'Use + to zoom in' : 'জুম করতে + চাপুন')}
-          </div>
-
-                    <div className="absolute left-4 bottom-4 z-10 flex flex-wrap gap-2 rounded-xl bg-white/90 backdrop-blur px-3 py-2 border border-[#e8dccb] shadow-sm text-[11px] font-semibold text-primary-dark pointer-events-none">
-            <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-emerald-500"></span>Available</span>
-            <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-amber-500"></span>Held</span>
-            <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-rose-500"></span>Booked</span>
-            <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-slate-300"></span>Unavailable</span>
-          </div>
-<svg
+          {view.z > 1 && (
+            <div className="pointer-events-none absolute left-3 top-3 z-20 rounded-full bg-[#2c1b12]/85 px-3 py-1 text-[10px] font-semibold text-[#e9c49a] backdrop-blur">
+              {en ? 'Drag to move the map' : 'ম্যাপ সরাতে ড্র্যাগ করুন'}
+            </div>
+          )}
+          <svg
             viewBox={viewBox}
             preserveAspectRatio="xMidYMid meet"
             className="absolute inset-0 h-full w-full select-none"
@@ -529,6 +525,19 @@ export default function FloorPlan({
             </div>
           )}
         </div>
+      </div>
+
+      {/* Legend strip below map so tables are never covered on phones */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#efe5d6] bg-[#fbf8f3] px-4 py-2.5 text-[11px] font-semibold text-primary-dark sm:px-6">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+          <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />{en ? 'Available' : 'খালি'}</span>
+          <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-amber-500" />{en ? 'Held' : 'হোল্ড'}</span>
+          <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-rose-500" />{en ? 'Booked' : 'বুকড'}</span>
+          <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-slate-300" />{en ? 'Unavailable' : 'বন্ধ'}</span>
+        </div>
+        <span className="text-[10px] font-medium text-muted hidden sm:inline">
+          {en ? 'Pinch or use + to zoom' : 'জুম করতে + চাপুন'}
+        </span>
       </div>
     </div>
   );

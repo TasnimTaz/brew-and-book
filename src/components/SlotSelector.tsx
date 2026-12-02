@@ -119,7 +119,7 @@ export default function SlotSelector(p: SlotSelectorProps) {
             {groups.map((g) => (
               <div key={g.key} className="flex flex-col gap-2 sm:flex-row sm:items-center">
                 <span className="w-20 shrink-0 text-[11px] font-bold uppercase tracking-wider text-muted">{g.label}</span>
-                <div className="flex flex-wrap gap-2">
+                <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                   {g.items.map((s) => {
                     const active = s.id === p.selectedSlotId;
                     const bookable = p.bookableSlotIds.includes(s.id);
@@ -172,7 +172,7 @@ export default function SlotSelector(p: SlotSelectorProps) {
               </button>
             ))}
           </div>
-          <div className="ml-auto flex items-center gap-4 text-xs text-muted">
+          <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted sm:ml-auto sm:w-auto">
             {[['bg-emerald-500', en ? 'Available' : 'খালি', p.counts.available], ['bg-amber-500', en ? 'Held' : 'হোল্ড', p.counts.held], ['bg-rose-500', en ? 'Booked' : 'বুকড', p.counts.booked]].map(([c, l, n]) => (
               <span key={String(l)} className="flex items-center gap-1.5"><span className={`h-2.5 w-2.5 rounded-full ${c}`} />{l} <b className="text-primary-dark">{n}</b></span>
             ))}

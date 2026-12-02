@@ -118,13 +118,13 @@ export default function BookingModal({ open, onClose, lang, cart, selectedTable,
           </div>
           <input value={email} onChange={e=>setEmail(e.target.value)} type="email" placeholder={L('Email for confirmation (optional)','কনফার্মেশন ইমেইল (ঐচ্ছিক)')} className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm" />
           <div className="flex gap-2">
-            <input value={phone} onChange={e=>{setPhone(e.target.value); setVerification(null);}} placeholder={L('Phone (01XXXXXXXXX)','ফোন (01XXXXXXXXX)')} className="flex-1 rounded-xl border border-border bg-background px-4 py-3 text-sm" />
-            <button onClick={sendOtp} disabled={busy==='send' || !phone} className="rounded-xl px-4 py-3 text-sm font-semibold bg-primary-dark text-white disabled:opacity-50 cursor-pointer">{busy==='send'?L('Sending...','পাঠানো হচ্ছে...'):L('Send OTP','OTP পাঠান')}</button>
+            <input value={phone} onChange={e=>{setPhone(e.target.value); setVerification(null);}} placeholder={L('Phone (01XXXXXXXXX)','ফোন (01XXXXXXXXX)')} className="min-w-0 flex-1 rounded-xl border border-border bg-background px-3.5 sm:px-4 py-3 text-sm" />
+            <button onClick={sendOtp} disabled={busy==='send' || !phone} className="shrink-0 rounded-xl px-3.5 sm:px-4 py-3 text-xs sm:text-sm font-semibold bg-primary-dark text-white disabled:opacity-50 cursor-pointer">{busy==='send'?L('Sending...','পাঠানো হচ্ছে...'):L('Send OTP','OTP পাঠান')}</button>
           </div>
           {otpSent && (
             <div className="flex gap-2">
-              <input value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,'').slice(0,6))} placeholder={L('6-digit OTP','৬ সংখ্যার OTP')} className="flex-1 rounded-xl border border-border bg-background px-4 py-3 text-sm" />
-              <button onClick={verifyOtp} disabled={busy==='verify' || otp.length!==6} className="rounded-xl px-4 py-3 text-sm font-semibold border border-border hover:bg-surface-alt disabled:opacity-50 cursor-pointer">{verification?L('Verified','যাচাই হয়েছে'):busy==='verify'?L('Verifying...','যাচাই হচ্ছে...'):L('Verify','যাচাই করুন')}</button>
+              <input value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,'').slice(0,6))} placeholder={L('6-digit OTP','৬ সংখ্যার OTP')} className="min-w-0 flex-1 rounded-xl border border-border bg-background px-3.5 sm:px-4 py-3 text-sm" />
+              <button onClick={verifyOtp} disabled={busy==='verify' || otp.length!==6} className="shrink-0 rounded-xl px-3.5 sm:px-4 py-3 text-xs sm:text-sm font-semibold border border-border hover:bg-surface-alt disabled:opacity-50 cursor-pointer">{verification?L('Verified','যাচাই হয়েছে'):busy==='verify'?L('Verifying...','যাচাই হচ্ছে...'):L('Verify','যাচাই করুন')}</button>
             </div>
           )}
           <textarea value={note} onChange={e=>setNote(e.target.value)} placeholder={L('Special note (optional)','বিশেষ নোট (ঐচ্ছিক)')} className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm" rows={2} />
@@ -132,8 +132,8 @@ export default function BookingModal({ open, onClose, lang, cart, selectedTable,
           <div className="space-y-2 rounded-2xl border border-border bg-background p-4">
             <p className="text-xs font-bold uppercase tracking-wider text-muted">{L('Savings','সাশ্রয়')}</p>
             <div className="flex gap-2">
-              <input value={couponCode} onChange={(e)=>{setCouponCode(e.target.value.toUpperCase()); setCouponDiscount(0);}} placeholder={L('Coupon code','কুপন কোড')} className="flex-1 rounded-xl border border-border bg-surface px-4 py-2.5 text-sm" />
-              <button type="button" onClick={applyCoupon} disabled={!couponCode || !subtotal} className="rounded-xl border border-border px-4 text-xs font-bold disabled:opacity-50">{L('Apply','প্রয়োগ')}</button>
+              <input value={couponCode} onChange={(e)=>{setCouponCode(e.target.value.toUpperCase()); setCouponDiscount(0);}} placeholder={L('Coupon code','কুপন কোড')} className="min-w-0 flex-1 rounded-xl border border-border bg-surface px-3.5 sm:px-4 py-2.5 text-sm" />
+              <button type="button" onClick={applyCoupon} disabled={!couponCode || !subtotal} className="shrink-0 rounded-xl border border-border px-4 text-xs font-bold disabled:opacity-50 cursor-pointer">{L('Apply','প্রয়োগ')}</button>
             </div>
             {couponDiscount > 0 && <p className="text-xs font-semibold text-emerald-700">{L('Coupon discount','কুপন ছাড়')}: BDT {couponDiscount}</p>}
             {points > 0 && (

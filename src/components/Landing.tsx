@@ -88,54 +88,56 @@ export function Hero({
 
   return (
     <section id="home" className="relative overflow-hidden bg-[radial-gradient(ellipse_at_top_right,#3a2415_0%,#140d09_60%)] lg:min-h-[calc(100svh-72px)] lg:flex lg:items-center">
-      <div className="mx-auto grid w-full max-w-[1280px] items-center gap-10 px-5 pb-20 pt-14 lg:grid-cols-2 lg:px-8 lg:pb-16 lg:pt-16">
+      <div className="mx-auto grid w-full max-w-[1280px] items-center gap-8 sm:gap-10 px-4 sm:px-5 pb-14 pt-10 sm:pb-20 sm:pt-14 lg:grid-cols-2 lg:px-8 lg:pb-16 lg:pt-16">
         <div>
           <span className="inline-flex items-center gap-2 rounded-full border border-accent/40 bg-accent/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-widest text-accent">
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />{en ? 'Live table availability' : 'লাইভ টেবিল স্ট্যাটাস'}
           </span>
-          <h1 className="font-display mt-5 text-5xl font-semibold leading-[1.05] text-[#f6ebdd] sm:text-6xl lg:text-7xl">
+          <h1 className="font-display mt-5 text-4xl font-semibold leading-[1.08] text-[#f6ebdd] sm:text-6xl lg:text-7xl">
             {en ? <>Reserve Your Table.<br /><span className="text-accent">Savor Every Sip.</span></> : <>আপনার টেবিল বুক করুন।<br /><span className="text-accent">কফির স্বাদ নিন প্রাণ ভরে।</span></>}
           </h1>
-          <p className="mt-6 max-w-lg text-base leading-relaxed text-[#bba992]">
+          <p className="mt-4 sm:mt-6 max-w-lg text-sm sm:text-base leading-relaxed text-[#bba992]">
             {en ? 'See the cafe floor in real time, pick the exact table you like, browse the menu and book with OTP confirmation before you arrive.'
                 : 'ক্যাফের ফ্লোর লাইভ দেখুন, পছন্দের টেবিল বেছে মেনু দেখুন, OTP দিয়ে যাচাই করে সাথে সাথে বুকিং টোকেন পেয়ে যান।'}
           </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <a href="/book" className="rounded-full bg-accent px-7 py-3.5 text-sm font-bold text-[#1e1610] shadow-lg shadow-accent/20 transition hover:brightness-110">{en ? 'Reserve a Table' : 'টেবিল বুক করুন'}</a>
-            <a href="#menu" className="rounded-full border border-white/20 px-7 py-3.5 text-sm font-semibold text-[#f6ebdd] transition hover:border-accent hover:text-accent">{en ? 'Explore Menu' : 'মেনু দেখুন'}</a>
+          <div className="mt-7 sm:mt-8 flex flex-wrap gap-3">
+            <a href="/book" className="rounded-full bg-accent px-6 sm:px-7 py-3 sm:py-3.5 text-sm font-bold text-[#1e1610] shadow-lg shadow-accent/20 transition hover:brightness-110">{en ? 'Reserve a Table' : 'টেবিল বুক করুন'}</a>
+            <a href="#menu" className="rounded-full border border-white/20 px-6 sm:px-7 py-3 sm:py-3.5 text-sm font-semibold text-[#f6ebdd] transition hover:border-accent hover:text-accent">{en ? 'Explore Menu' : 'মেনু দেখুন'}</a>
           </div>
-          <dl className="mt-12 grid max-w-md grid-cols-3 gap-6 border-t border-white/10 pt-6">
+          <dl className="mt-9 sm:mt-12 grid max-w-md grid-cols-3 gap-4 sm:gap-6 border-t border-white/10 pt-6">
             {[[availableCount, en ? 'Available now' : 'এখন খালি'], [tableCount || 15, en ? 'Tables' : 'টেবিল'], [itemCount || 25, en ? 'Menu items' : 'আইটেম']].map(([n, l]) => (
-              <div key={String(l)}><dt className="font-display text-3xl font-semibold text-[#f6ebdd]">{n}</dt><dd className="mt-1 text-xs text-[#9c8975]">{l}</dd></div>
+              <div key={String(l)}><dt className="font-display text-2xl sm:text-3xl font-semibold text-[#f6ebdd]">{n}</dt><dd className="mt-1 text-[11px] sm:text-xs text-[#9c8975]">{l}</dd></div>
             ))}
           </dl>
         </div>
 
-        <div className="relative mx-auto w-full max-w-[520px] lg:max-w-[560px] pt-8 pb-10 sm:pt-10 sm:pb-12">
-          <div className="relative mx-auto w-[74%] sm:w-[68%]">
+        <div className="relative mx-auto w-full max-w-[520px] lg:max-w-[560px] pt-2 pb-2 sm:pt-10 sm:pb-12">
+          <div className="relative mx-auto w-[60%] sm:w-[68%]">
             <CupArt className="h-auto w-full drop-shadow-[0_30px_60px_rgba(198,139,89,0.25)]" />
           </div>
 
-          <div className="absolute left-0 top-0 sm:-left-2 sm:top-4 rounded-2xl border border-white/10 bg-[#241710]/90 px-4 py-3 backdrop-blur-xl shadow-xl shadow-black/20 w-[168px] sm:w-[190px] z-10">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#bba992]">{en ? 'Live table' : 'লাইভ টেবিল'}</p>
-              <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-semibold ${statusClass}`}>
-                <span className={`h-1.5 w-1.5 rounded-full ${dotClass}`} />
-                {statusLabel}
-              </span>
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:mt-0 sm:block">
+            <div className="sm:absolute sm:-left-2 sm:top-4 rounded-2xl border border-white/10 bg-[#241710]/90 px-3.5 py-3 sm:px-4 backdrop-blur-xl shadow-xl shadow-black/20 sm:w-[190px] z-10">
+              <div className="flex items-center justify-between gap-1.5">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-[#bba992] truncate">{en ? 'Live table' : 'লাইভ টেবিল'}</p>
+                <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${statusClass}`}>
+                  <span className={`h-1.5 w-1.5 rounded-full ${dotClass}`} />
+                  {statusLabel}
+                </span>
+              </div>
+              <p className="mt-1.5 sm:mt-2 font-display text-xl sm:text-2xl font-semibold text-[#f6ebdd]">{table.code}</p>
+              <p className="text-[11px] sm:text-xs text-[#bba992] truncate">{table.seats} {en ? 'seats' : 'সিট'}{table.zone ? ` · ${table.zone}` : ''}</p>
+              <p className="mt-1.5 sm:mt-2 text-[10px] sm:text-[11px] text-[#9c8975] truncate">{dateLabel} · {selectedSlotLabel || (en ? 'Select slot' : 'স্লট বাছুন')}</p>
             </div>
-            <p className="mt-2 font-display text-2xl font-semibold text-[#f6ebdd]">{table.code}</p>
-            <p className="text-xs text-[#bba992]">{table.seats} {en ? 'seats' : 'সিট'}{table.zone ? ` · ${table.zone}` : ''}</p>
-            <p className="mt-2 text-[11px] text-[#9c8975]">{dateLabel} · {selectedSlotLabel || (en ? 'Select slot' : 'স্লট বাছুন')}</p>
-          </div>
 
-          <div className="absolute right-0 bottom-0 sm:-right-2 sm:bottom-2 rounded-2xl border border-accent/20 bg-[#241710]/92 px-4 py-3.5 backdrop-blur-xl shadow-xl shadow-black/20 w-[190px] sm:w-[214px] z-10">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-accent/80">BREW &amp; BOOK</p>
-            <p className="mt-2 text-[11px] text-[#bba992]">{en ? 'Booking token preview' : 'বুকিং টোকেন প্রিভিউ'}</p>
-            <p className="mt-0.5 font-mono text-sm sm:text-base font-bold tracking-wide text-[#f6ebdd] break-all">{token}</p>
-            <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-2.5 text-[11px] text-[#bba992]">
-              <span>{dateLabel}</span>
-              <span className={`font-semibold ${status === 'AVAILABLE' ? 'text-emerald-400' : status === 'HELD' ? 'text-amber-300' : 'text-rose-300'}`}>{statusLabel}</span>
+            <div className="sm:absolute sm:-right-2 sm:bottom-2 rounded-2xl border border-accent/20 bg-[#241710]/92 px-3.5 py-3 sm:px-4 sm:py-3.5 backdrop-blur-xl shadow-xl shadow-black/20 sm:w-[214px] z-10">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-accent/80">BREW &amp; BOOK</p>
+              <p className="mt-1.5 sm:mt-2 text-[10px] sm:text-[11px] text-[#bba992]">{en ? 'Token preview' : 'টোকেন প্রিভিউ'}</p>
+              <p className="mt-0.5 font-mono text-xs sm:text-base font-bold tracking-wide text-[#f6ebdd] break-all">{token}</p>
+              <div className="mt-2.5 sm:mt-3 flex items-center justify-between border-t border-white/10 pt-2 text-[10px] sm:text-[11px] text-[#bba992]">
+                <span>{dateLabel}</span>
+                <span className={`font-semibold ${status === 'AVAILABLE' ? 'text-emerald-400' : status === 'HELD' ? 'text-amber-300' : 'text-rose-300'}`}>{statusLabel}</span>
+              </div>
             </div>
           </div>
         </div>
@@ -153,14 +155,14 @@ export function MenuShowcase({ lang, categories, items, onAdd }: { lang: 'en' | 
       <div className="mx-auto max-w-[1280px] px-5 lg:px-8">
         <p className="text-xs font-semibold uppercase tracking-[0.25em] text-accent">{en ? 'Our menu' : 'আমাদের মেনু'}</p>
         <h2 className="font-display mt-3 text-4xl font-semibold text-[#f6ebdd] sm:text-5xl">{en ? 'Crafted with intent' : 'যত্নে তৈরি প্রতিটি কাপ'}</h2>
-        <div className="mt-8 flex flex-wrap gap-2">
+        <div className="mt-6 sm:mt-8 flex gap-2 overflow-x-auto pb-1 sm:flex-wrap scrollbar-none">
           {[{ id: 'all' as const, name: en ? 'All' : 'সব', nameBn: 'সব' }, ...categories].map((c) => (
-            <button key={c.id} onClick={() => setCat(c.id as number | 'all')} className={`rounded-full px-4 py-2 text-xs font-semibold transition cursor-pointer ${cat === c.id ? 'bg-accent text-[#1e1610]' : 'border border-white/15 text-[#d9c7b3] hover:border-accent'}`}>
+            <button key={c.id} onClick={() => setCat(c.id as number | 'all')} className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold transition cursor-pointer ${cat === c.id ? 'bg-accent text-[#1e1610]' : 'border border-white/15 text-[#d9c7b3] hover:border-accent'}`}>
               {en ? c.name : (c.nameBn || c.name)}
             </button>
           ))}
         </div>
-        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-8 sm:mt-10 grid gap-4 sm:gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {list.map((it) => (
             <article key={it.id} className="group overflow-hidden rounded-2xl border border-white/10 bg-[#241710] transition hover:-translate-y-1 hover:border-accent/50">
               <div className="relative flex h-44 items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_50%_40%,#4a2d1b,#241710)]">
@@ -170,7 +172,7 @@ export function MenuShowcase({ lang, categories, items, onAdd }: { lang: 'en' | 
               <div className="p-4">
                 <h3 className="font-display text-lg font-semibold text-[#f6ebdd]">{en ? it.name : (it.nameBn || it.name)}</h3>
                 <div className="mt-3 flex items-center justify-between">
-                  <span className="text-base font-bold text-accent">{en ? "BDT" : "?"} {it.priceBdt}</span>
+                  <span className="text-base font-bold text-accent">{en ? "BDT" : "৳"} {it.priceBdt}</span>
                   <button onClick={() => onAdd(it)} className="rounded-full border border-accent/60 px-3.5 py-1.5 text-xs font-bold text-accent transition hover:bg-accent hover:text-[#1e1610] cursor-pointer">{en ? '+ Add' : '+ যোগ'}</button>
                 </div>
               </div>
