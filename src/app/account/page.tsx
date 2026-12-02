@@ -13,6 +13,7 @@ import {
   TrashIcon,
   UsersIcon,
 } from '@/components/Icons';
+import { isBdPhone, passwordIssue } from '@/lib/validate';
 
 type User = { id: number; name: string; phone: string; email: string | null; loyaltyPoints: number; createdAt?: string; hasPassword?: boolean };
 type Booking = { id: number; token: string; status: string; date: string; tableCode: string; slotLabel: string; guests: number; totalBdt: number };
@@ -89,6 +90,7 @@ export default function AccountPage() {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [resendIn, setResendIn] = useState(0);
 
   const load = useCallback(async (): Promise<User | null> => {
     try {
@@ -117,6 +119,17 @@ export default function AccountPage() {
     return () => window.clearTimeout(timer);
   }, [load]);
 
+  // Cooldown ticker for the OTP resend button.
+  useEffect(() => {
+    if (resendIn <= 0) return;
+    const timer = window.setInterval(() => setResendIn((seconds) => Math.max(0, seconds - 1)), 1000);
+    return () => window.clearInterval(timer);
+  }, [resendIn]);
+
+  const newPasswordIssue = newPassword ? passwordIssue(newPassword) : null;
+  const passwordsMatch = !confirmPassword || newPassword === confirmPassword;
+  const canSavePassword = Boolean(newPassword) && !newPasswordIssue && Boolean(confirmPassword) && passwordsMatch;
+
   const switchMode = (next: SignInMode) => {
     setMode(next);
     setError('');
@@ -126,6 +139,7 @@ export default function AccountPage() {
     setPassword('');
     setNewPassword('');
     setConfirmPassword('');
+    setResendIn(0);
   };
 
   const loginWithPassword = async () => {
@@ -148,7 +162,9 @@ export default function AccountPage() {
   };
 
   const sendOtp = async () => {
-    setError(''); setNotice(''); setBusy('send');
+    setError(''); setNotice('');
+    if (!isBdPhone(phone)) { setError('Enter a valid mobile number like 01712345678.'); return; }
+    setBusy('send');
     try {
       const r = await fetch('/api/otp/send', {
         method: 'POST',
@@ -159,6 +175,7 @@ export default function AccountPage() {
       if (!r.ok) throw new Error(d.error || 'Failed to send OTP');
       setVerification(null);
       setCode('');
+      setResendIn(60);
       setNotice(`A 6-digit code was sent to ${phone}.`);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to send OTP');
@@ -213,6 +230,8 @@ export default function AccountPage() {
 
   const resetPassword = async () => {
     if (!verification) return;
+    const issue = passwordIssue(newPassword);
+    if (issue) { setError(issue); return; }
     if (newPassword !== confirmPassword) { setError('Passwords do not match.'); return; }
     setError(''); setNotice(''); setBusy('reset');
     try {
@@ -238,7 +257,10 @@ export default function AccountPage() {
 
   const savePassword = async () => {
     if (!user) return;
+    const issue = passwordIssue(newPassword);
+    if (issue) { setError(issue); return; }
     if (newPassword !== confirmPassword) { setError('Passwords do not match.'); return; }
+    if (user.hasPassword && !currentPassword) { setError('Enter your current password to change it.'); return; }
     setError(''); setNotice(''); setBusy('save-password');
     try {
       const payload: { password: string; currentPassword?: string } = { password: newPassword };
@@ -343,8 +365,8 @@ export default function AccountPage() {
                       : "We'll text you a one-time code."}
                 </p>
 
-                {error && <p className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>}
-                {notice && <p className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{notice}</p>}
+                {error && <p role="alert" className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>}
+                {notice && <p role="status" aria-live="polite" className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{notice}</p>}
 
                 {isPassword && (
                   <div className="mt-6 space-y-4">
@@ -356,8 +378,12 @@ export default function AccountPage() {
                         placeholder="01XXXXXXXXX"
                         inputMode="tel"
                         autoComplete="tel"
+                        aria-invalid={phone.length > 0 && !isBdPhone(phone)}
                         className={inputClass}
                       />
+                      {phone.length > 0 && !isBdPhone(phone) && (
+                        <p className="mt-1.5 text-[11px] font-semibold text-rose-600">Enter a valid number like 01712345678.</p>
+                      )}
                     </div>
                     <div>
                       <label className="mb-2 block text-xs font-bold text-primary-dark">Password</label>
@@ -373,8 +399,8 @@ export default function AccountPage() {
                     </div>
                     <button
                       onClick={loginWithPassword}
-                      disabled={busy === 'login' || !phone || !password}
-                      className="w-full rounded-xl bg-primary-dark py-3 text-sm font-bold text-white transition hover:bg-primary disabled:opacity-50"
+                      disabled={busy === 'login' || !isBdPhone(phone) || !password}
+                      className="w-full rounded-xl bg-primary-dark py-3 text-sm font-bold text-white transition hover:bg-primary disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       {busy === 'login' ? 'Signing in…' : 'Sign in'}
                     </button>
@@ -406,12 +432,17 @@ export default function AccountPage() {
                         />
                         <button
                           onClick={sendOtp}
-                          disabled={busy === 'send' || !phone}
-                          className="shrink-0 rounded-xl bg-primary-dark px-4 py-3 text-xs font-bold text-white transition hover:bg-primary disabled:opacity-50"
+                          disabled={busy === 'send' || !isBdPhone(phone) || resendIn > 0 || Boolean(verification)}
+                          className="shrink-0 rounded-xl bg-primary-dark px-4 py-3 text-xs font-bold text-white transition hover:bg-primary disabled:opacity-50 disabled:cursor-not-allowed"
                         >
-                          {busy === 'send' ? 'Sending…' : 'Send code'}
+                          {verification ? 'Verified' : busy === 'send' ? 'Sending…' : resendIn > 0 ? `Resend in ${resendIn}s` : 'Send code'}
                         </button>
                       </div>
+                      <p className="mt-1.5 text-[11px] text-muted">
+                        {phone && !isBdPhone(phone)
+                          ? <span className="font-semibold text-rose-600">Enter a valid number like 01712345678.</span>
+                          : 'We text a 6-digit code to this number.'}
+                      </p>
                     </div>
 
                     <div>
@@ -461,11 +492,13 @@ export default function AccountPage() {
                             autoComplete="new-password"
                             className={inputClass}
                           />
+                          {newPasswordIssue && newPassword && <p className="text-[11px] font-semibold text-rose-600">{newPasswordIssue}</p>}
+                          {confirmPassword && !passwordsMatch && <p className="text-[11px] font-semibold text-rose-600">Passwords do not match.</p>}
                         </div>
                         <button
                           onClick={resetPassword}
-                          disabled={busy === 'reset' || !newPassword || !confirmPassword}
-                          className="mt-3 w-full rounded-xl bg-accent py-3 text-sm font-bold text-[#1e1610] transition hover:brightness-105 disabled:opacity-50"
+                          disabled={busy === 'reset' || !canSavePassword}
+                          className="mt-3 w-full rounded-xl bg-accent py-3 text-sm font-bold text-[#1e1610] transition hover:brightness-105 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           {busy === 'reset' ? 'Saving…' : 'Reset password & sign in'}
                         </button>
@@ -582,8 +615,8 @@ export default function AccountPage() {
           </button>
         </div>
 
-        {error && <p className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</p>}
-        {notice && <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{notice}</p>}
+        {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</p>}
+        {notice && <p role="status" aria-live="polite" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{notice}</p>}
 
         {!user.hasPassword && (
           <section className="rounded-2xl border border-amber-200 bg-amber-50 p-5 shadow-sm">
@@ -607,10 +640,12 @@ export default function AccountPage() {
                 className={inputClass}
               />
             </div>
+            {newPasswordIssue && newPassword && <p className="mt-2 text-[11px] font-semibold text-rose-600">{newPasswordIssue}</p>}
+            {confirmPassword && !passwordsMatch && <p className="mt-2 text-[11px] font-semibold text-rose-600">Passwords do not match.</p>}
             <button
               onClick={savePassword}
-              disabled={busy === 'save-password' || !newPassword || !confirmPassword}
-              className="mt-3 rounded-xl bg-primary-dark px-5 py-2.5 text-xs font-bold text-white transition hover:bg-primary disabled:opacity-50"
+              disabled={busy === 'save-password' || !canSavePassword}
+              className="mt-3 rounded-xl bg-primary-dark px-5 py-2.5 text-xs font-bold text-white transition hover:bg-primary disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {busy === 'save-password' ? 'Saving…' : 'Save password'}
             </button>
@@ -646,7 +681,7 @@ export default function AccountPage() {
                     type="password"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="New password"
+                    placeholder="New password (min 8 characters)"
                     autoComplete="new-password"
                     className={inputClass}
                   />
@@ -659,10 +694,12 @@ export default function AccountPage() {
                     className={inputClass}
                   />
                 </div>
+                {newPasswordIssue && newPassword && <p className="text-[11px] font-semibold text-rose-600">{newPasswordIssue}</p>}
+                {confirmPassword && !passwordsMatch && <p className="text-[11px] font-semibold text-rose-600">Passwords do not match.</p>}
                 <button
                   onClick={savePassword}
-                  disabled={busy === 'save-password' || !currentPassword || !newPassword || !confirmPassword}
-                  className="rounded-xl bg-primary-dark px-5 py-2.5 text-xs font-bold text-white transition hover:bg-primary disabled:opacity-50"
+                  disabled={busy === 'save-password' || !canSavePassword || !currentPassword}
+                  className="rounded-xl bg-primary-dark px-5 py-2.5 text-xs font-bold text-white transition hover:bg-primary disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {busy === 'save-password' ? 'Saving…' : 'Update password'}
                 </button>

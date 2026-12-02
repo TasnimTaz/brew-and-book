@@ -1,6 +1,7 @@
 'use client';
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { isBdPhone } from '@/lib/validate';
 
 type Slot = { id: number; label: string; start: string; end: string };
 export default function TokenClient({ token }: { token: string }) {
@@ -45,7 +46,9 @@ export default function TokenClient({ token }: { token: string }) {
   }, [holding, load]);
 
   const payNow = async () => {
-    setActionError(''); setPaying(true);
+    setActionError('');
+    if (!isBdPhone(phone)) { setActionError('Enter the booking phone number to pay.'); return; }
+    setPaying(true);
     try {
       const r = await fetch('/api/payments/sslcommerz/init', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, phone }) });
       const d = await r.json();
@@ -56,6 +59,8 @@ export default function TokenClient({ token }: { token: string }) {
 
   const cancel = async () => {
     setMsg(''); setActionError('');
+    if (!isBdPhone(phone)) { setActionError('Enter the booking phone number to cancel.'); return; }
+    if (!window.confirm('Cancel this booking? This cannot be undone.')) return;
     const r = await fetch(`/api/bookings/${token}/cancel`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ phone }) });
     const d = await r.json(); if (!r.ok) { setActionError(d.error||'Cancel failed'); return; } setMsg('Booking cancelled.'); load();
   };
@@ -128,9 +133,20 @@ export default function TokenClient({ token }: { token: string }) {
             <p className="mt-1 text-xs text-muted">
               Your table is held{data.holdExpiresAt ? ` until ${new Date(data.holdExpiresAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ' for a few minutes'}. Pay online with bKash, Nagad, Rocket or card to confirm it.
             </p>
-            <div className="mt-3 flex gap-2">
-              <input value={phone} onChange={e=>setPhone(e.target.value)} placeholder="Booking phone (01XXXXXXXXX)" className="flex-1 rounded-xl border border-border px-3 py-2 text-sm" />
-              <button onClick={payNow} disabled={paying || !phone} className="rounded-xl bg-primary-dark text-white px-4 py-2 text-sm font-semibold disabled:opacity-50 cursor-pointer">{paying ? 'Opening...' : `Pay BDT ${data.totalBdt}`}</button>
+            <div className="mt-3">
+              <label className="block text-xs font-semibold text-primary-dark">
+                Booking phone number
+                <input
+                  value={phone}
+                  onChange={e=>setPhone(e.target.value)}
+                  placeholder="01XXXXXXXXX"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  className="mt-1 w-full rounded-xl border border-border px-3 py-2.5 text-sm outline-none focus:border-accent"
+                />
+              </label>
+              {phone && !isBdPhone(phone) && <p className="mt-1 text-[11px] font-semibold text-rose-600">Enter a valid number like 01712345678.</p>}
+              <button onClick={payNow} disabled={paying || !isBdPhone(phone)} className="mt-2 w-full rounded-xl bg-primary-dark text-white px-4 py-2.5 text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer">{paying ? 'Opening…' : `Pay BDT ${data.totalBdt}`}</button>
             </div>
           </div>
         )}
@@ -147,25 +163,41 @@ export default function TokenClient({ token }: { token: string }) {
         <div className="mt-6 border-t pt-4">
           <h2 className="font-semibold text-primary-dark mb-2">Manage booking</h2>
           <p className="text-xs text-muted mb-2">Use your booking phone number. Cancellation and rescheduling are allowed up to 2 hours before the current slot.</p>
-          <div className="flex gap-2">
-            <input value={phone} onChange={e=>setPhone(e.target.value)} placeholder="Phone (01XXXXXXXXX)" className="flex-1 rounded-xl border border-border px-3 py-2 text-sm" />
-            <button onClick={cancel} className="rounded-xl border border-rose-200 text-rose-700 px-4 py-2 text-sm font-semibold hover:bg-rose-50 cursor-pointer">Cancel</button>
-          </div>
+          <label className="block text-xs font-semibold text-primary-dark">
+            Booking phone number
+            <input
+              value={phone}
+              onChange={e=>setPhone(e.target.value)}
+              placeholder="01XXXXXXXXX"
+              inputMode="tel"
+              autoComplete="tel"
+              className="mt-1 w-full rounded-xl border border-border px-3 py-2.5 text-sm outline-none focus:border-accent"
+            />
+          </label>
+          {phone && !isBdPhone(phone) && <p className="mt-1 text-[11px] font-semibold text-rose-600">Enter a valid number like 01712345678.</p>}
+          <button
+            onClick={cancel}
+            disabled={!isBdPhone(phone)}
+            className="mt-2 w-full rounded-xl border border-rose-200 text-rose-700 px-4 py-2.5 text-sm font-semibold hover:bg-rose-50 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+          >
+            Cancel booking
+          </button>
           {['CONFIRMED','HELD'].includes(data.status) && (
             <div className="mt-3 rounded-xl border border-border bg-[#faf7f2] p-3">
               <p className="text-sm font-medium text-primary-dark mb-2">Reschedule</p>
               <div className="flex flex-col sm:flex-row gap-2">
-                <input type="date" value={effectiveRescheduleDate} onChange={e=>setRescheduleDate(e.target.value)} className="rounded-xl border border-border px-3 py-2 text-sm" />
-                <select value={rescheduleSlotId} onChange={e=>setRescheduleSlotId(e.target.value ? Number(e.target.value) : '')} className="flex-1 rounded-xl border border-border px-3 py-2 text-sm">
+                <input type="date" value={effectiveRescheduleDate} onChange={e=>setRescheduleDate(e.target.value)} className="rounded-xl border border-border px-3 py-2.5 text-sm" />
+                <select value={rescheduleSlotId} onChange={e=>setRescheduleSlotId(e.target.value ? Number(e.target.value) : '')} className="flex-1 rounded-xl border border-border px-3 py-2.5 text-sm">
                   <option value="">Select time slot</option>
                   {slots.map(s => <option key={s.id} value={s.id}>{s.label} ({s.start}-{s.end})</option>)}
                 </select>
-                <button onClick={reschedule} disabled={rescheduling} className="rounded-xl bg-primary-dark text-white px-4 py-2 text-sm font-semibold disabled:opacity-50 cursor-pointer">{rescheduling ? 'Moving...' : 'Reschedule'}</button>
+                <button onClick={reschedule} disabled={rescheduling || !isBdPhone(phone) || !rescheduleSlotId} className="rounded-xl bg-primary-dark text-white px-4 py-2.5 text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer">{rescheduling ? 'Moving…' : 'Reschedule'}</button>
               </div>
+              {!rescheduleSlotId && <p className="mt-1.5 text-[11px] text-muted">Choose a new time slot to reschedule.</p>}
             </div>
           )}
-          {msg && <p className="text-sm text-emerald-700 mt-2">{msg}</p>}
-          {actionError && <p className="text-sm text-rose-700 mt-2">{actionError}</p>}
+          {msg && <p role="status" className="text-sm text-emerald-700 mt-2">{msg}</p>}
+          {actionError && <p role="alert" className="text-sm text-rose-700 mt-2">{actionError}</p>}
         </div>
       </div>
     </div>

@@ -51,7 +51,7 @@ export default function AdminLoginPage() {
         </div>
 
         {error && (
-          <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700 font-semibold">
+          <div role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700 font-semibold">
             {error}
           </div>
         )}
@@ -64,11 +64,14 @@ export default function AdminLoginPage() {
             <input
               type="email"
               required
+              autoFocus
+              disabled={isLoading}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="admin@brewbook.local"
               autoComplete="username"
-              className="mt-1.5 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm text-foreground focus:border-primary focus:bg-surface focus:outline-hidden"
+              aria-invalid={Boolean(error)}
+              className="mt-1.5 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm text-foreground focus:border-primary focus:bg-surface focus:outline-hidden disabled:opacity-60"
             />
           </div>
 
@@ -79,20 +82,22 @@ export default function AdminLoginPage() {
             <input
               type="password"
               required
+              disabled={isLoading}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter your password"
               autoComplete="current-password"
-              className="mt-1.5 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm text-foreground focus:border-primary focus:bg-surface focus:outline-hidden"
+              aria-invalid={Boolean(error)}
+              className="mt-1.5 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm text-foreground focus:border-primary focus:bg-surface focus:outline-hidden disabled:opacity-60"
             />
           </div>
 
           <button
             type="submit"
-            disabled={isLoading}
-            className="w-full rounded-xl bg-primary-dark py-3 text-sm font-bold text-white hover:bg-primary transition-all shadow-sm disabled:opacity-50 cursor-pointer"
+            disabled={isLoading || !email || !password}
+            className="w-full rounded-xl bg-primary-dark py-3 text-sm font-bold text-white hover:bg-primary transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
           >
-            {isLoading ? 'Signing in...' : 'Sign In to Console'}
+            {isLoading ? 'Signing in…' : 'Sign In to Console'}
           </button>
         </form>
 

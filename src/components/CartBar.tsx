@@ -42,6 +42,7 @@ export default function CartBar({
 }: CartBarProps) {
   const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
   const totalAmount = cart.reduce((sum, item) => sum + item.priceBdt * item.quantity, 0);
+  const needsTable = requireTable && (!selectedTable || (selectedTable.status || 'AVAILABLE') !== 'AVAILABLE' || !selectedSlot);
 
   if (totalItems === 0) return null;
 
@@ -113,11 +114,32 @@ export default function CartBar({
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <div className="flex items-center rounded-xl border border-border bg-background">
-                        <button onClick={() => onUpdateQty(item.id, -1)} className="p-2 text-muted hover:text-primary-dark cursor-pointer"><MinusIcon className="h-3.5 w-3.5" /></button>
-                        <span className="w-7 text-center text-sm font-semibold text-primary-dark">{item.quantity}</span>
-                        <button onClick={() => onUpdateQty(item.id, 1)} className="p-2 text-muted hover:text-primary-dark cursor-pointer"><PlusIcon className="h-3.5 w-3.5" /></button>
+                        <button
+                          type="button"
+                          onClick={() => onUpdateQty(item.id, -1)}
+                          aria-label={lang === 'en' ? `Remove one ${item.name}` : `${item.name} একটি কমান`}
+                          className="flex h-9 w-9 items-center justify-center text-muted hover:text-primary-dark cursor-pointer"
+                        >
+                          <MinusIcon className="h-3.5 w-3.5" />
+                        </button>
+                        <span className="w-7 text-center text-sm font-semibold text-primary-dark" aria-live="polite">{item.quantity}</span>
+                        <button
+                          type="button"
+                          onClick={() => onUpdateQty(item.id, 1)}
+                          aria-label={lang === 'en' ? `Add one more ${item.name}` : `${item.name} আর একটি যোগ করুন`}
+                          className="flex h-9 w-9 items-center justify-center text-muted hover:text-primary-dark cursor-pointer"
+                        >
+                          <PlusIcon className="h-3.5 w-3.5" />
+                        </button>
                       </div>
-                      <button onClick={() => onRemoveItem(item.id)} className="p-2 text-muted hover:text-danger transition-colors cursor-pointer"><TrashIcon className="h-4 w-4" /></button>
+                      <button
+                        type="button"
+                        onClick={() => onRemoveItem(item.id)}
+                        aria-label={lang === 'en' ? `Remove ${item.name} from order` : `অর্ডার থেকে ${item.name} সরান`}
+                        className="flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-rose-50 hover:text-danger transition-colors cursor-pointer"
+                      >
+                        <TrashIcon className="h-4 w-4" />
+                      </button>
                     </div>
                   </div>
                 );
@@ -150,13 +172,25 @@ export default function CartBar({
                 <span>{lang === 'en' ? 'Total' : 'মোট'}</span>
                 <span className="font-display text-xl">{lang === 'en' ? 'BDT' : '৳'} {totalAmount}</span>
               </div>
+              {needsTable && (
+                <p className="mb-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-800">
+                  {lang === 'en' ? 'Choose an available table and time slot to continue.' : 'চালিয়ে যেতে একটি খালি টেবিল ও সময় বেছে নিন।'}
+                </p>
+              )}
               <div className="flex items-center gap-3">
-                <button onClick={onClearCart} className="px-4 py-3 text-sm font-medium text-muted hover:text-danger transition-colors cursor-pointer">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (window.confirm(lang === 'en' ? 'Clear all items from your order?' : 'অর্ডার থেকে সব আইটেম মুছে ফেলবেন?')) onClearCart();
+                  }}
+                  className="px-4 py-3 text-sm font-medium text-muted hover:text-danger transition-colors cursor-pointer"
+                >
                   {lang === 'en' ? 'Clear' : 'মুছুন'}
                 </button>
                 <button
+                  type="button"
                   onClick={onCheckout}
-                  disabled={requireTable && (!selectedTable || (selectedTable.status || 'AVAILABLE') !== 'AVAILABLE' || !selectedSlot)}
+                  disabled={needsTable}
                   className="flex-1 btn-primary rounded-2xl px-6 py-3.5 text-sm font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {checkoutLabel || (lang === 'en' ? 'Confirm & Book' : 'নিশ্চিত করুন ও বুক করুন')}

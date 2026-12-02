@@ -216,7 +216,7 @@ export default function TableMenuPanel({
           <div className="flex gap-2 overflow-x-auto pb-0.5 sm:flex-wrap scrollbar-none">
             <button
               onClick={() => setSelectedCategory('all')}
-              className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+              className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold transition-all cursor-pointer ${
                 selectedCategory === 'all' ? 'bg-primary-dark text-white' : 'bg-background text-muted hover:text-foreground border border-border-light'
               }`}
             >
@@ -226,7 +226,7 @@ export default function TableMenuPanel({
               <button
                 key={c.id}
                 onClick={() => setSelectedCategory(c.id)}
-                className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+                className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold transition-all cursor-pointer ${
                   selectedCategory === c.id ? 'bg-primary-dark text-white' : 'bg-background text-muted hover:text-foreground border border-border-light'
                 }`}
               >
@@ -300,16 +300,16 @@ export default function TableMenuPanel({
                       <button
                         type="button"
                         onClick={() => onUpdateCartQty(quickEntry.id, -1)}
-                        className="p-1.5 hover:text-accent-soft transition-colors cursor-pointer"
+                        className="flex h-8 w-8 items-center justify-center hover:text-accent-soft transition-colors cursor-pointer"
                         aria-label={lang === 'en' ? `Remove one ${item.name}${quickLabel ? ` (${quickLabel})` : ''}` : `${item.name}${quickLabel ? ` (${quickLabel})` : ''} একটি কমান`}
                       >
                         <MinusIcon className="h-3 w-3" />
                       </button>
-                      <span className="w-5 text-center text-[11px] font-bold">{quickEntry.quantity}</span>
+                      <span className="w-6 text-center text-[11px] font-bold">{quickEntry.quantity}</span>
                       <button
                         type="button"
                         onClick={() => onUpdateCartQty(quickEntry.id, 1)}
-                        className="p-1.5 hover:text-accent-soft transition-colors cursor-pointer"
+                        className="flex h-8 w-8 items-center justify-center hover:text-accent-soft transition-colors cursor-pointer"
                         title={quickLabel || undefined}
                         aria-label={lang === 'en' ? `Add one more ${item.name}${quickLabel ? ` (${quickLabel})` : ''}` : `${item.name}${quickLabel ? ` (${quickLabel})` : ''} আর একটি যোগ করুন`}
                       >

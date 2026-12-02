@@ -377,6 +377,7 @@ export default function Home() {
         onToggleOpen={() => setIsCartModalOpen((prev) => !prev)}
         orderNote={orderNote}
         onNoteChange={setOrderNote}
+        checkoutLabel={lang === 'en' ? 'Continue to confirm' : 'নিশ্চিত করতে এগিয়ে যান'}
         onCheckout={() => {
           if (!selectedTable || (selectedTable.status || 'AVAILABLE') !== 'AVAILABLE') { showToast(lang==='en'?'Select an available table first':'আগে একটি খালি টেবিল বেছে নিন'); return; }
           if (!activeSlot) { showToast(lang==='en'?'Select a time slot':'একটি সময় স্লট বেছে নিন'); return; }
