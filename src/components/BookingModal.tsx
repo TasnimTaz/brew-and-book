@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { CartItem, Table, TimeSlot } from '@/types';
+import { clearCart } from '@/lib/cart-store';
 import { XIcon } from './Icons';
 
 type BookingResult = { token: string; [key: string]: unknown };
@@ -91,7 +92,7 @@ export default function BookingModal({ open, onClose, lang, cart, selectedTable,
       })});
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Booking failed');
-      if (data.booking?.paymentUrl) { window.location.assign(String(data.booking.paymentUrl)); return; }
+      if (data.booking?.paymentUrl) { clearCart(); window.location.assign(String(data.booking.paymentUrl)); return; }
       onSuccess(data.booking);
     } catch (e: unknown) { setError(e instanceof Error ? e.message : 'Booking failed'); } finally { setBusy(''); }
   };

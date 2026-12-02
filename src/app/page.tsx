@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation';
 import Navbar from '@/components/Navbar';
 import CartBar from '@/components/CartBar';
 import { Hero, MenuShowcase, HowItWorks, SiteFooter } from '@/components/Landing';
-import { MenuCategory, MenuItem, CartItem, Table, TimeSlot } from '@/types';
+import { MenuCategory, MenuItem, Table, TimeSlot } from '@/types';
+import { useCart, writeCart } from '@/lib/cart-store';
 
 function getToday() {
   const d = new Date();
@@ -20,7 +21,7 @@ export default function Home() {
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [slots, setSlots] = useState<TimeSlot[]>([]);
   const [selectedSlotId, setSelectedSlotId] = useState<number | null>(null);
-  const [cart, setCart] = useState<CartItem[]>([]);
+  const cart = useCart();
   const [isCartModalOpen, setIsCartModalOpen] = useState(false);
 
   const selectedDate = useMemo(() => getToday(), []);
@@ -52,7 +53,7 @@ export default function Home() {
   }, [selectedDate, selectedSlotId]);
 
   const handleAddToCart = (item: MenuItem) => {
-    setCart(prev => {
+    writeCart(prev => {
       const id = `${item.id}-`;
       const ex = prev.find(c => c.id === id);
       if (ex) return prev.map(c => c.id === id ? { ...c, quantity: c.quantity + 1 } : c);
@@ -71,7 +72,7 @@ export default function Home() {
       <MenuShowcase lang={lang} categories={categories} items={menuItems} onAdd={handleAddToCart} />
       <div id="how" className="h-0" aria-hidden="true" />
       <HowItWorks lang={lang} />
-      <CartBar cart={cart} selectedTable={null} selectedDate={selectedDate} selectedSlot={activeSlot} onUpdateQty={(id,d)=>setCart(p=>p.map(c=>c.id===id?{...c,quantity:c.quantity+d}:c).filter(c=>c.quantity>0))} onRemoveItem={(id)=>setCart(p=>p.filter(c=>c.id!==id))} onClearCart={()=>{setCart([]); setIsCartModalOpen(false);}} lang={lang} isOpen={isCartModalOpen} onToggleOpen={()=>setIsCartModalOpen(p=>!p)} orderNote="" onNoteChange={()=>{}} onCheckout={()=>{ router.push('/book'); }} />
+      <CartBar cart={cart} selectedTable={null} selectedDate={selectedDate} selectedSlot={activeSlot} onUpdateQty={(id,d)=>writeCart(p=>p.map(c=>c.id===id?{...c,quantity:c.quantity+d}:c).filter(c=>c.quantity>0))} onRemoveItem={(id)=>writeCart(p=>p.filter(c=>c.id!==id))} onClearCart={()=>{writeCart([]); setIsCartModalOpen(false);}} lang={lang} isOpen={isCartModalOpen} onToggleOpen={()=>setIsCartModalOpen(p=>!p)} orderNote="" onNoteChange={()=>{}} requireTable={false} checkoutLabel={lang==='en'?'Continue to booking':'বুকিং-এ যান'} onCheckout={()=>{ writeCart(cart); setIsCartModalOpen(false); router.push('/book'); }} />
       <SiteFooter lang={lang} />
     </div>
   );

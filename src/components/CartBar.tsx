@@ -18,6 +18,9 @@ interface CartBarProps {
   orderNote: string;
   onNoteChange: (note: string) => void;
   onCheckout: () => void;
+  /** When false the checkout button only continues the flow (e.g. landing page -> /book). */
+  requireTable?: boolean;
+  checkoutLabel?: string;
 }
 
 export default function CartBar({
@@ -34,6 +37,8 @@ export default function CartBar({
   orderNote,
   onNoteChange,
   onCheckout,
+  requireTable = true,
+  checkoutLabel,
 }: CartBarProps) {
   const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
   const totalAmount = cart.reduce((sum, item) => sum + item.priceBdt * item.quantity, 0);
@@ -151,10 +156,10 @@ export default function CartBar({
                 </button>
                 <button
                   onClick={onCheckout}
-                  disabled={!selectedTable || (selectedTable.status || 'AVAILABLE') !== 'AVAILABLE' || !selectedSlot}
+                  disabled={requireTable && (!selectedTable || (selectedTable.status || 'AVAILABLE') !== 'AVAILABLE' || !selectedSlot)}
                   className="flex-1 btn-primary rounded-2xl px-6 py-3.5 text-sm font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {lang === 'en' ? 'Confirm & Book' : 'নিশ্চিত করুন ও বুক করুন'}
+                  {checkoutLabel || (lang === 'en' ? 'Confirm & Book' : 'নিশ্চিত করুন ও বুক করুন')}
                 </button>
               </div>
             </div>

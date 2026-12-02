@@ -12,6 +12,7 @@ import BookingModal from '@/components/BookingModal';
 import { CheckIcon } from '@/components/Icons';
 import { SiteFooter } from '@/components/Landing';
 import { Table, TimeSlot, MenuCategory, MenuItem, CartItem } from '@/types';
+import { useCart, writeCart } from '@/lib/cart-store';
 
 // Use Bangladesh time everywhere so the UI agrees with the booking API.
 function bdNow() {
@@ -56,7 +57,7 @@ export default function Home() {
   const [selectedTable, setSelectedTable] = useState<Table | null>(null);
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
 
-  const [cart, setCart] = useState<CartItem[]>([]);
+  const cart = useCart();
   const [orderNote, setOrderNote] = useState('');
   const [isCartModalOpen, setIsCartModalOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -210,7 +211,7 @@ export default function Home() {
     const optHash = selectedOptions ? JSON.stringify(selectedOptions) : '';
     const cartItemId = `${item.id}-${optHash}`;
 
-    setCart((prev) => {
+    writeCart((prev) => {
       const existing = prev.find((c) => c.id === cartItemId);
       if (existing) {
         return prev.map((c) =>
@@ -236,7 +237,7 @@ export default function Home() {
   };
 
   const handleUpdateCartQty = (cartItemId: string, delta: number) => {
-    setCart((prev) =>
+    writeCart((prev) =>
       prev
         .map((c) => {
           if (c.id === cartItemId) {
@@ -250,11 +251,11 @@ export default function Home() {
   };
 
   const handleRemoveCartItem = (cartItemId: string) => {
-    setCart((prev) => prev.filter((c) => c.id !== cartItemId));
+    writeCart((prev) => prev.filter((c) => c.id !== cartItemId));
   };
 
   const handleClearCart = () => {
-    setCart([]);
+    writeCart([]);
     setIsCartModalOpen(false);
   };
 
@@ -394,7 +395,7 @@ export default function Home() {
         selectedDate={effectiveDate}
         selectedSlot={activeSlot}
         initialNote={orderNote}
-        onSuccess={(booking) => { setBookingOpen(false); setCart([]); setOrderNote(''); setIsCartModalOpen(false); showToast(lang==='en'?'Booking confirmed!':'বুকিং নিশ্চিত হয়েছে!'); router.push(`/booking/${booking.token}`); }}
+        onSuccess={(booking) => { setBookingOpen(false); writeCart([]); setOrderNote(''); setIsCartModalOpen(false); showToast(lang==='en'?'Booking confirmed!':'বুকিং নিশ্চিত হয়েছে!'); router.push(`/booking/${booking.token}`); }}
       />
 
       <SiteFooter lang={lang} />
