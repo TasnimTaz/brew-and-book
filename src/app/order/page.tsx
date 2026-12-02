@@ -280,9 +280,15 @@ export default function WalkInOrderPage() {
                 <button type="button" onClick={checkout} disabled={busy || !cart.length || !tableCode || phoneInvalid || emailInvalid} className="w-full rounded-xl bg-primary-dark py-3.5 text-sm font-bold text-white disabled:opacity-50 disabled:cursor-not-allowed">
                   {busy ? L('Placing order…', 'অর্ডার হচ্ছে…') : L('Place order & get token', 'অর্ডার দিন ও টোকেন পান')}
                 </button>
-                {(!tableCode || !cart.length) && (
+                {(!tableCode || !cart.length || phoneInvalid || emailInvalid) && (
                   <p className="text-center text-[11px] text-muted">
-                    {!tableCode ? L('Select your table to continue.', 'চালিয়ে যেতে আপনার টেবিল বেছে নিন।') : L('Add at least one item to continue.', 'চালিয়ে যেতে অন্তত একটি আইটেম যোগ করুন।')}
+                    {!tableCode
+                      ? L('Select your table to continue.', 'চালিয়ে যেতে আপনার টেবিল বেছে নিন।')
+                      : !cart.length
+                        ? L('Add at least one item to continue.', 'চালিয়ে যেতে অন্তত একটি আইটেম যোগ করুন।')
+                        : phoneInvalid
+                          ? L('Fix the phone number to continue.', 'চালিয়ে যেতে ফোন নম্বর ঠিক করুন।')
+                          : L('Fix the email address to continue.', 'চালিয়ে যেতে ইমেইল ঠিকানাটি ঠিক করুন।')}
                   </p>
                 )}
               </div>
